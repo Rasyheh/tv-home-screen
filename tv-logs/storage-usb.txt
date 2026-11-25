@@ -1,0 +1,36 @@
+private mounted null
+emulated;0 mounted null
+public:8,1 mounted AE95-B479
+---
+total 40
+drwx--x---  5 shell    everybody   100 2026-11-26 00:58 .
+drwxr-xr-x 32 root     root       4096 2009-01-01 03:00 ..
+drwxrwx--- 17 root     media_rw  32768 2026-11-26 00:58 AE95-B479
+drwxrwx---  5 media_rw media_rw   4096 2026-11-13 12:15 emulated
+drwxr-xr-x  2 root     root         60 2026-11-13 12:16 self
+---
+total 5248
+drwxrwx--- 2 root media_rw   32768 2026-11-26 00:58 Alarms
+drwxrwx--- 4 root media_rw   32768 2026-11-26 00:58 Android
+drwxrwx--- 2 root media_rw   32768 2026-11-26 00:58 Audiobooks
+-rwxrwx--- 1 root media_rw    1432 2026-10-10 11:04 BOOTEX.LOG
+drwxrwx--- 2 root media_rw   32768 2026-11-26 00:58 DCIM
+drwxrwx--- 2 root media_rw   32768 2026-11-26 00:58 Documents
+drwxrwx--- 2 root media_rw   32768 2026-11-26 00:58 Download
+-rwxrwx--- 1 root media_rw 4845315 2026-04-14 15:03 Introducing the New SANDISK App.pdf
+drwxrwx--- 2 root media_rw   32768 2026-10-09 15:52 LOST.DIR
+drwxrwx--- 3 root media_rw   32768 2026-11-26 00:58 Movies
+drwxrwx--- 3 root media_rw   32768 2026-11-26 00:58 Music
+drwxrwx--- 2 root media_rw   32768 2026-11-26 00:58 Notifications
+drwxrwx--- 3 root media_rw   32768 2026-11-26 00:58 Pictures
+drwxrwx--- 2 root media_rw   32768 2026-11-26 00:58 Podcasts
+drwxrwx--- 2 root media_rw   32768 2026-11-26 00:58 Ringtones
+drwxrwx--- 2 root media_rw   32768 2026-10-09 16:18 System Volume Information
+drwxrwx--- 2 root media_rw   32768 2026-10-10 20:52 backup
+---
+/dev/block/vold/public:8,1 on /mnt/media_rw/AE95-B479 type vfat (rw,dirsync,nosuid,nodev,noexec,noatime,gid=1023,fmask=0007,dmask=0007,allow_utime=0020,codepage=437,iocharset=iso8859-1,shortname=mixed,utf8,errors=remount-ro)
+/dev/fuse on /mnt/user/0/AE95-B479 type fuse (rw,lazytime,nosuid,nodev,noexec,noatime,user_id=0,group_id=0,allow_other)
+/dev/fuse on /mnt/installer/0/AE95-B479 type fuse (rw,lazytime,nosuid,nodev,noexec,noatime,user_id=0,group_id=0,allow_other)
+/dev/fuse on /mnt/androidwritable/0/AE95-B479 type fuse (rw,lazytime,nosuid,nodev,noexec,noatime,user_id=0,group_id=0,allow_other)
+/dev/fuse on /storage/AE95-B479 type fuse (rw,lazytime,nosuid,nodev,noexec,noatime,user_id=0,group_id=0,allow_other)
+/dev/block/vold/public:8,1 on /mnt/pass_through/0/AE95-B479 type vfat (rw,dirsync,nosuid,nodev,noexec,noatime,gid=1023,fmask=0007,dmask=0007,allow_utime=0020,codepage=437,iocharset=iso8859-1,shortname=mixed,utf8,errors=remount-ro)
