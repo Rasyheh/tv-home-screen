@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cozy Home — hi-fi design</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#1E1712; --bg-2:#231B16; --surface:#33281F; --surface-2:#3A2D24; --line:#4A3A2E;
+  --text:#F6EBDD; --muted:#C9B8A3; --faint:#A08C78;
+  --accent:#F2B66D; --accent-ink:#231B16;
+  --r-lg:28px; --r-md:20px;
+  --ease:cubic-bezier(.2,.8,.2,1);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#0E0B09;color:var(--text);font-family:'Nunito',system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden}
+.ar{font-family:'Tajawal',sans-serif}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus{outline:none}
+
+/* ---------- viewport / stage ---------- */
+#viewport{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
+#frame{position:relative;border-radius:18px;overflow:hidden;box-shadow:0 0 0 10px #050403,0 30px 80px rgba(0,0,0,.7)}
+#stage{width:1920px;height:1080px;transform-origin:top left;position:absolute;top:0;left:0;background:var(--bg-2);overflow:hidden}
+.safe{position:absolute;inset:54px 96px 48px}
+
+/* ---------- demo controls (outside the TV) ---------- */
+#controls{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;font-size:14px;color:var(--faint)}
+#controls button{padding:9px 16px;border-radius:999px;background:#241C16;border:1px solid #3B2F25;color:var(--text);font-weight:700}
+#controls button:hover{border-color:var(--accent)}
+#controls .hint{align-self:center}
+@media (max-width:700px){#controls .hint{display:none}}
+
+/* ---------- top bar ---------- */
+.top{display:flex;align-items:center;justify-content:space-between;height:96px}
+.greet .ar{font-size:26px;color:var(--muted);font-weight:500;line-height:1.1}
+.greet .en{font-size:48px;font-weight:900;letter-spacing:-.8px;line-height:1.1}
+.prayers{display:flex;align-items:flex-end;gap:38px;direction:rtl}
+.pr{display:flex;flex-direction:column;align-items:center;gap:4px;font-family:'Tajawal',sans-serif;transition:opacity .3s}
+.pr .n{font-size:21px;color:var(--muted);font-weight:500}
+.pr .t{font-size:26px;font-weight:800;direction:ltr;font-variant-numeric:tabular-nums}
+.pr.past{opacity:.45}
+.pr.next{padding:10px 22px;border-radius:20px;background:var(--surface);box-shadow:inset 0 0 0 3px var(--accent)}
+.pr.next .n{color:var(--accent);font-weight:700}
+.pr .cd{font-size:17px;color:var(--accent);font-weight:700;margin-top:-2px}
+.right{display:flex;align-items:center;gap:18px}
+.clock{font-size:46px;font-weight:800;font-variant-numeric:tabular-nums;margin-right:14px;letter-spacing:-.5px}
+.clock small{font-size:24px;color:var(--muted);font-weight:700;margin-left:6px}
+.round{width:76px;height:76px;border-radius:38px;background:var(--surface);display:flex;align-items:center;justify-content:center;transition:transform .2s var(--ease),box-shadow .2s}
+.round svg{width:34px;height:34px}
+
+/* ---------- photo frame ---------- */
+.photo{position:relative;margin-top:30px;height:340px;border-radius:var(--r-lg);overflow:hidden;background:#2A1F18}
+.photo .scene{position:absolute;inset:-6%;animation:kb 40s ease-in-out infinite alternate}
+.photo .scene svg{width:100%;height:100%;display:block}
+@keyframes kb{from{transform:scale(1.02) translate(0,0)}to{transform:scale(1.1) translate(-2%,1%)}}
+.photo .shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(20,14,10,.78) 0%,rgba(20,14,10,.25) 45%,transparent 70%)}
+.photo .cap{position:absolute;left:44px;bottom:36px;display:flex;flex-direction:column;gap:6px}
+.photo .kicker{font-size:18px;font-weight:800;letter-spacing:2.5px;text-transform:uppercase;color:var(--accent)}
+.photo .title{font-size:40px;font-weight:900;letter-spacing:-.4px}
+.photo .sub{font-size:20px;color:var(--muted);font-weight:600}
+.photo .dots{position:absolute;right:40px;bottom:40px;display:flex;gap:10px}
+.photo .dots i{width:10px;height:10px;border-radius:5px;background:rgba(246,235,221,.35)}
+.photo .dots i.on{width:28px;background:var(--text)}
+
+/* ---------- rows ---------- */
+.label{font-size:24px;font-weight:800;color:var(--muted);margin:0 0 16px;letter-spacing:.2px}
+.row{display:flex;gap:28px;align-items:center}
+.sec{margin-top:34px}
+.bottom{display:flex;gap:64px;margin-top:34px}
+
+.tile{position:relative;border-radius:var(--r-md);display:flex;flex-direction:column;justify-content:space-between;padding:22px 24px;text-align:left;
+  transition:transform .22s var(--ease),box-shadow .22s var(--ease);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+.tile .mono{width:54px;height:54px;border-radius:16px;background:rgba(0,0,0,.22);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:26px}
+.tile .name{font-size:28px;font-weight:900;letter-spacing:-.2px}
+.tile.big{width:300px;height:180px}
+.tile.pill{width:310px;height:120px;border-radius:60px;flex-direction:row;align-items:center;gap:18px;padding:0 28px}
+.tile.pill .mono{border-radius:27px}
+.tile.pill .name{font-size:25px}
+.tile.small{width:200px;height:120px;background:var(--surface);flex-direction:row;align-items:center;gap:14px;padding:0 22px}
+.tile.small .mono{width:46px;height:46px;border-radius:14px;background:var(--surface-2);font-size:20px}
+.tile.small .name{font-size:22px;font-weight:800}
+.tile.add{background:transparent;box-shadow:inset 0 0 0 3px var(--line);color:var(--faint);align-items:center;justify-content:center}
+.tile.add.big{width:150px}
+.tile.add.pill{width:120px;justify-content:center;padding:0}
+.tile.add.small{width:120px;justify-content:center;padding:0}
+.tile.add svg{width:38px;height:38px}
+
+.focus{transform:scale(1.08);box-shadow:0 0 0 5px var(--accent),0 22px 50px rgba(0,0,0,.55)!important;z-index:2}
+.round.focus{transform:scale(1.1)}
+
+/* ---------- context menu, picker, settings, toast ---------- */
+.scrim{position:absolute;inset:0;background:rgba(10,7,5,.55);display:none;z-index:20}
+.scrim.show{display:block}
+.panel{position:absolute;z-index:21;background:#2B211B;border-radius:26px;box-shadow:0 0 0 2px var(--line),0 30px 70px rgba(0,0,0,.6);padding:18px;display:none;min-width:360px}
+.panel.show{display:block;animation:pop .22s var(--ease)}
+@keyframes pop{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
+.panel h3{margin:6px 12px 14px;font-size:24px;font-weight:900}
+.mi{display:flex;align-items:center;gap:16px;width:100%;padding:16px 18px;border-radius:16px;font-size:24px;font-weight:700;text-align:left}
+.mi svg{width:26px;height:26px;color:var(--muted)}
+.mi.focus{transform:none;background:var(--surface-2);box-shadow:inset 0 0 0 3px var(--accent)!important}
+.mi.danger{color:#F0A08C}
+.swatches{display:flex;gap:16px;padding:6px 12px 10px}
+.sw{width:64px;height:64px;border-radius:32px}
+.sw.focus{transform:scale(1.12);box-shadow:0 0 0 4px var(--text)!important}
+.toast{position:absolute;left:50%;bottom:60px;transform:translateX(-50%) translateY(20px);opacity:0;background:#2B211B;padding:16px 28px;border-radius:999px;font-size:22px;font-weight:700;box-shadow:0 0 0 2px var(--line);transition:all .3s var(--ease);z-index:30;pointer-events:none}
+.toast.show{opacity:1;transform:translateX(-50%)}
+
+/* ---------- prayer alert ---------- */
+#tvplay{position:absolute;inset:0;z-index:40;display:none;background:#0F0C0A}
+#tvplay.show{display:block}
+#tvplay .fakevideo{position:absolute;inset:0;background:linear-gradient(180deg,#26303A 0%,#1C1A1C 55%,#2A1D17 100%)}
+#tvplay .nowplaying{position:absolute;left:96px;bottom:80px;font-size:26px;color:rgba(246,235,221,.7);font-weight:700}
+#tvplay .bar{position:absolute;left:96px;right:96px;bottom:56px;height:6px;border-radius:3px;background:rgba(255,255,255,.18)}
+#tvplay .bar i{display:block;height:100%;width:38%;background:rgba(246,235,221,.8);border-radius:3px}
+#tvplay .paused{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:140px;height:140px;border-radius:70px;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center}
+#tvplay .paused.show{display:flex}
+.alert{position:absolute;top:56px;right:72px;width:660px;background:#2B211B;border-radius:34px;padding:32px 34px 26px;box-shadow:0 0 0 3px var(--accent),0 26px 70px rgba(0,0,0,.6);display:flex;flex-direction:column;gap:24px;animation:slide .45s var(--ease)}
+@keyframes slide{from{opacity:0;transform:translateX(40px)}to{opacity:1;transform:none}}
+.alert .head{display:flex;gap:22px;align-items:center}
+.alert .icon{width:78px;height:78px;border-radius:39px;background:var(--surface-2);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.alert .icon svg{width:40px;height:40px}
+.alert .ttl{font-family:'Tajawal',sans-serif;font-size:34px;font-weight:800;direction:rtl;text-align:left}
+.alert .sub{font-size:22px;color:var(--muted);font-weight:600;margin-top:2px}
+.alert .btns{display:flex;gap:16px}
+.alert .btn{flex:1;height:72px;border-radius:36px;font-size:24px;font-weight:900;display:flex;align-items:center;justify-content:center;gap:12px;transition:transform .2s var(--ease),box-shadow .2s}
+.alert .btn.primary{background:var(--accent);color:var(--accent-ink)}
+.alert .btn.ghost{background:var(--surface-2)}
+.alert .btn svg{width:26px;height:26px}
+.alert .btn.focus{transform:scale(1.04);box-shadow:0 0 0 4px var(--text)!important}
+.alert .foot{display:flex;align-items:center;gap:14px;font-size:18px;color:var(--faint)}
+.alert .timer{flex:1;height:5px;border-radius:3px;background:var(--surface-2);overflow:hidden}
+.alert .timer i{display:block;height:100%;background:var(--accent);width:100%}
+.eq{display:flex;gap:5px;align-items:flex-end;height:26px}
+.eq i{width:5px;background:var(--accent-ink);border-radius:2px;animation:eq 0.9s ease-in-out infinite}
+.eq i:nth-child(2){animation-delay:.15s}.eq i:nth-child(3){animation-delay:.3s}.eq i:nth-child(4){animation-delay:.45s}
+@keyframes eq{0%,100%{height:6px}50%{height:24px}}
+@media (prefers-reduced-motion:reduce){.photo .scene,.eq i{animation:none}}
+</style>
+</head>
+<body>
+<div id="viewport">
+  <div id="frame">
+    <div id="stage" role="application" aria-label="Cozy Home TV home screen">
+      <div class="safe">
+
+        <!-- top bar -->
+        <div class="top">
+          <div class="greet">
+            <div class="ar" id="greetAr">مساء الخير</div>
+            <div class="en" id="greetEn">Good evening, family</div>
+          </div>
+          <div class="prayers" id="prayers" aria-label="Prayer times, Riyadh"></div>
+          <div class="right">
+            <div class="clock" id="clock">--:--<small>PM</small></div>
+            <button class="round" data-nav="top" data-act="inputs" aria-label="TV inputs">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+            </button>
+            <button class="round" data-nav="top" data-act="settings" aria-label="Settings">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- photo frame -->
+        <div class="photo">
+          <div class="scene" aria-hidden="true">
+            <svg viewBox="0 0 1600 360" preserveAspectRatio="xMidYMid slice">
+              <rect width="1600" height="360" fill="#2A1E2A"/>
+              <rect y="150" width="1600" height="210" fill="#3B2630"/>
+              <circle cx="1240" cy="112" r="40" fill="#F6DDB4"/>
+              <circle cx="1259" cy="101" r="38" fill="#2A1E2A"/>
+              <g fill="#F6EBDD" opacity=".7"><circle cx="980" cy="60" r="2"/><circle cx="1080" cy="120" r="1.6"/><circle cx="1400" cy="50" r="2.2"/><circle cx="1480" cy="140" r="1.6"/><circle cx="860" cy="110" r="1.4"/><circle cx="1150" cy="30" r="1.6"/></g>
+              <path d="M0 250 C 260 190 480 230 720 205 C 980 178 1220 240 1600 200 L1600 360 L0 360Z" fill="#5A3328"/>
+              <path d="M0 300 C 300 255 560 300 860 270 C 1120 244 1380 300 1600 275 L1600 360 L0 360Z" fill="#7A4432"/>
+              <g transform="translate(1010 168)">
+                <rect x="0" y="40" width="170" height="92" fill="#3A241E"/>
+                <path d="M-14 44 L85 -6 L184 44Z" fill="#2E1C17"/>
+                <rect x="24" y="66" width="34" height="34" rx="3" fill="#F2B66D"/>
+                <rect x="108" y="66" width="34" height="34" rx="3" fill="#F2B66D" opacity=".85"/>
+                <rect x="70" y="86" width="28" height="46" rx="2" fill="#24160F"/>
+              </g>
+                          </svg>
+          </div>
+          <div class="shade"></div>
+          <div class="cap">
+            <div class="kicker">Family moments</div>
+            <div class="title">Your family photos go here</div>
+            <div class="sub">Slideshow from the photos folder · changes every 10 minutes</div>
+          </div>
+          <div class="dots" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i></div>
+        </div>
+
+        <!-- rows -->
+        <div class="sec">
+          <div class="label">Watch together</div>
+          <div class="row" id="row-watch"></div>
+        </div>
+        <div class="bottom">
+          <div>
+            <div class="label">Kids corner</div>
+            <div class="row" id="row-kids"></div>
+          </div>
+          <div>
+            <div class="label">Around the house</div>
+            <div class="row" id="row-house"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- overlays -->
+      <div class="scrim" id="scrim"></div>
+      <div class="panel" id="menu" role="menu"></div>
+      <div class="toast" id="toast" role="status"></div>
+
+      <div id="tvplay">
+        <div class="fakevideo"></div>
+        <div class="nowplaying">Now playing · Family movie night</div>
+        <div class="bar"><i></i></div>
+        <div class="paused" id="pausedIcon"><svg width="56" height="56" viewBox="0 0 24 24" fill="#F6EBDD"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></div>
+        <div class="alert" id="alert" role="alertdialog" aria-labelledby="alTitle">
+          <div class="head">
+            <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></div>
+            <div>
+              <div class="ttl" id="alTitle">حان الآن وقت صلاة العشاء</div>
+              <div class="sub" id="alSub">It's time for Isha · 6:34 PM · Riyadh</div>
+            </div>
+          </div>
+          <div class="btns">
+            <button class="btn primary" data-nav="alert" data-act="adhan" id="adhanBtn">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg><span>Play short Adhan</span>
+            </button>
+            <button class="btn ghost" data-nav="alert" data-act="dismiss">Dismiss</button>
+          </div>
+          <div class="foot"><span id="alFoot">Hides by itself in 30 s</span><div class="timer"><i id="alTimer"></i></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div id="controls">
+    <button id="cAlert">Preview prayer alert</button>
+    <button id="cAccent">Change accent</button>
+    <span class="hint">Keyboard: arrows move · Enter opens · hold Enter or press M for the tile menu · Esc goes back</span>
+  </div>
+</div>
+
+<script>
+/* ================= Prayer times — Umm al-Qura, Riyadh (in-browser calc) ================= */
+const LAT=24.7136, LNG=46.6753, TZ=3;
+const rad=d=>d*Math.PI/180, deg=r=>r*180/Math.PI;
+const fix=(a,b)=>{a=a-b*Math.floor(a/b);return a<0?a+b:a};
+function julian(y,m,d){if(m<=2){y-=1;m+=12}const A=Math.floor(y/100),B=2-A+Math.floor(A/4);return Math.floor(365.25*(y+4716))+Math.floor(30.6001*(m+1))+d+B-1524.5}
+function sunPos(jd){const D=jd-2451545,g=fix(357.529+.98560028*D,360),q=fix(280.459+.98564736*D,360),L=fix(q+1.915*Math.sin(rad(g))+.02*Math.sin(rad(2*g)),360),e=23.439-.00000036*D;
+  const RA=deg(Math.atan2(Math.cos(rad(e))*Math.sin(rad(L)),Math.cos(rad(L))))/15;return{decl:deg(Math.asin(Math.sin(rad(e))*Math.sin(rad(L)))),eqt:q/15-fix(RA,24)}}
+function prayerTimes(date){
+  const jd=julian(date.getFullYear(),date.getMonth()+1,date.getDate())-LNG/(15*24);
+  const mid=t=>fix(12-sunPos(jd+t).eqt,24);
+  const at=(angle,t,ccw)=>{const s=sunPos(jd+t),n=mid(t);const T=deg(Math.acos((-Math.sin(rad(angle))-Math.sin(rad(s.decl))*Math.sin(rad(LAT)))/(Math.cos(rad(s.decl))*Math.cos(rad(LAT)))))/15;return n+(ccw?-T:T)};
+  const asr=t=>{const s=sunPos(jd+t);const a=-deg(Math.atan(1/(1+Math.tan(rad(Math.abs(LAT-s.decl))))));return at(a,t)};
+  const adj=h=>h+TZ-LNG/15;
+  let f=adj(at(18.5,5/24,true)), d=adj(mid(12/24))+1/60, a=adj(asr(13/24)), m=adj(at(.833,18/24));
+  let ramadan=false;try{ramadan=new Intl.DateTimeFormat('en-u-ca-islamic-umalqura',{month:'numeric'}).format(date)==='9'}catch(e){}
+  const i=m+(ramadan?2:1.5);
+  const toDate=h=>{const x=new Date(date);x.setHours(0,0,0,0);return new Date(x.getTime()+Math.round(h*60)*60000)};
+  return[['fajr','الفجر','Fajr',f],['dhuhr','الظهر','Dhuhr',d],['asr','العصر','Asr',a],['maghrib','المغرب','Maghrib',m],['isha','العشاء','Isha',i]].map(([k,ar,en,h])=>({k,ar,en,at:toDate(h)}));
+}
+/* Riyadh wall clock, whatever the viewer's own time zone */
+function riyadhNow(){const n=new Date();return new Date(n.getTime()+(n.getTimezoneOffset()+TZ*60)*60000)}
+const fmt12=d=>{let h=d.getHours()%12||12;return h+':'+String(d.getMinutes()).padStart(2,'0')};
+const ampm=d=>d.getHours()<12?'AM':'PM';
+const arNum=n=>String(n).replace(/\d/g,c=>'٠١٢٣٤٥٦٧٨٩'[c]);
+
+function renderTop(){
+  const now=riyadhNow();
+  document.getElementById('clock').innerHTML=fmt12(now)+'<small>'+ampm(now)+'</small>';
+  const h=now.getHours();
+  const [ar,en]=h<12?['صباح الخير','Good morning, family']:['مساء الخير','Good evening, family'];
+  document.getElementById('greetAr').textContent=ar;document.getElementById('greetEn').textContent=en;
+  const today=prayerTimes(now);
+  let next=today.find(p=>p.at>now);
+  let nextAt=next?next.at:prayerTimes(new Date(now.getTime()+864e5))[0].at;
+  const key=next?next.k:'fajr';
+  const mins=Math.max(1,Math.round((nextAt-now)/60000));
+  const cd=mins>=60?'بعد '+arNum(Math.floor(mins/60))+' س '+arNum(mins%60)+' د':'بعد '+arNum(mins)+' د';
+  document.getElementById('prayers').innerHTML=today.map(p=>{
+    const isNext=p.k===key, past=next&&p.at<=now;
+    return `<div class="pr${isNext?' next':''}${past&&!isNext?' past':''}"><div class="n">${p.ar}</div><div class="t">${fmt12(isNext?nextAt:p.at)}</div>${isNext?'<div class="cd">'+cd+'</div>':''}</div>`}).join('');
+  window.__todayTimes=today;
+}
+
+/* ================= Apps & rows ================= */
+const TINTS=['#7A3B2E','#5A2E33','#2F4F5A','#3E4A6B','#4A5D3A','#6B4E2E','#5A3D57'];
+const rows={
+  watch:{el:'row-watch',size:'big',apps:['YouTube','Netflix','Shahid','OSN+','Prime Video']},
+  kids:{el:'row-kids',size:'pill',apps:['YouTube Kids','Spacetoon Go']},
+  house:{el:'row-house',size:'small',apps:['Photos','Music','HDMI 1']}
+};
+const ALL_APPS=['YouTube','Netflix','Shahid','OSN+','Prime Video','YouTube Kids','Spacetoon Go','Disney+','Apple TV','STC TV','Anghami','Spotify','Photos','Music','HDMI 1','HDMI 2','Live TV','Quran Radio'];
+const tint=n=>TINTS[[...n].reduce((a,c)=>a+c.charCodeAt(0),0)%TINTS.length];
+const mono=n=>(n.match(/[A-Za-z0-9]/)||[n[0]])[0].toUpperCase();
+const plus='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
+
+function renderRows(){
+  for(const [id,r] of Object.entries(rows)){
+    const el=document.getElementById(r.el);
+    el.innerHTML=r.apps.map((a,i)=>{
+      const bg=r.size==='small'?'':` style="background:${tint(a)}"`;
+      return `<button class="tile ${r.size}"${bg} data-nav="${id}" data-i="${i}" data-act="open" aria-label="${a}"><span class="mono">${mono(a)}</span><span class="name">${a}</span></button>`}).join('')+
+      `<button class="tile add ${r.size}" data-nav="${id}" data-i="${r.apps.length}" data-act="add" aria-label="Add an app to this row">${plus}</button>`;
+  }
+}
+
+/* ================= Focus / D-pad ================= */
+let mode='home', focusEl=null, lastHome=null;
+const navOrder=['top','watch','kids','house'];
+function setFocus(el){if(!el)return;focusEl&&focusEl.classList.remove('focus');focusEl=el;el.classList.add('focus');if(mode==='home')lastHome=el}
+const group=g=>[...document.querySelectorAll(`[data-nav="${g}"]`)];
+function move(dir){
+  if(mode==='menu'){const items=[...document.querySelectorAll('#menu [data-mi]')];let i=items.indexOf(focusEl);
+    if(document.getElementById('menu').dataset.kind==='accent'){if(dir==='left')i--;if(dir==='right')i++;}else{if(dir==='up')i--;if(dir==='down')i++;}
+    setFocus(items[Math.max(0,Math.min(items.length-1,i))]);return}
+  if(mode==='alert'){const b=group('alert');let i=b.indexOf(focusEl);i+=dir==='right'?1:dir==='left'?-1:0;setFocus(b[Math.max(0,Math.min(b.length-1,i))]);return}
+  const g=focusEl.dataset.nav, items=group(g); let i=items.indexOf(focusEl);
+  if(dir==='left'||dir==='right'){
+    if(g==='kids'&&dir==='right'&&i===items.length-1)return setFocus(group('house')[0]);
+    if(g==='house'&&dir==='left'&&i===0){const k=group('kids');return setFocus(k[k.length-1])}
+    i+=dir==='right'?1:-1;return setFocus(items[Math.max(0,Math.min(items.length-1,i))]);
+  }
+  let gi=navOrder.indexOf(g);
+  if(dir==='down'){if(g==='kids'||g==='house')return;gi=g==='top'?1:2}
+  else{if(g==='top')return;gi=(g==='kids'||g==='house')?1:0}
+  const target=group(navOrder[gi]);
+  const r=focusEl.getBoundingClientRect(),cx=r.left+r.width/2;
+  let best=target[0],bd=1e9;
+  for(const t of target){const tr=t.getBoundingClientRect(),d=Math.abs(tr.left+tr.width/2-cx);if(d<bd){bd=d;best=t}}
+  setFocus(best);
+}
+
+/* ================= Actions ================= */
+const toastEl=document.getElementById('toast');let tt;
+function toast(t){toastEl.textContent=t;toastEl.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>toastEl.classList.remove('show'),1800)}
+function activate(el){
+  const act=el.dataset.act;
+  if(act==='open'){const r=rows[el.dataset.nav];toast('Opening '+r.apps[+el.dataset.i]+'…')}
+  else if(act==='add')openPicker(el.dataset.nav);
+  else if(act==='inputs')toast('Inputs: HDMI 1 · HDMI 2 · Live TV');
+  else if(act==='settings')openAccent();
+  else if(act==='adhan')playAdhan();
+  else if(act==='dismiss')closeAlert();
+  else if(el.dataset.mi!==undefined)el._run&&el._run();
+}
+
+/* menus */
+const menu=document.getElementById('menu'),scrim=document.getElementById('scrim');
+const ico={left:'<path d="M15 18l-6-6 6-6"/>',right:'<path d="M9 18l6-6-6-6"/>',row:'<path d="M4 7h16M4 12h16M4 17h10"/>',del:'<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>',app:'<rect x="4" y="4" width="16" height="16" rx="4"/>'};
+const svg=p=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+function openPanel(kind,title,items,anchor){
+  mode='menu';menu.dataset.kind=kind;
+  menu.innerHTML=`<h3>${title}</h3>`+(kind==='accent'?'<div class="swatches"></div>':'');
+  const host=kind==='accent'?menu.querySelector('.swatches'):menu;
+  items.forEach((it,i)=>{const b=document.createElement('button');b.dataset.mi=i;
+    if(kind==='accent'){b.className='sw';b.style.background=it.color;b.setAttribute('aria-label',it.label)}
+    else{b.className='mi'+(it.danger?' danger':'');b.innerHTML=svg(it.icon)+'<span>'+it.label+'</span>'}
+    b._run=()=>{closePanel();it.run()};b.addEventListener('click',()=>b._run());host.appendChild(b)});
+  if(kind==='picker'){menu.style.maxHeight='860px';menu.style.overflow='auto'}else{menu.style.maxHeight='';menu.style.overflow=''}
+  scrim.classList.add('show');menu.classList.add('show');
+  const s=document.getElementById('stage').getBoundingClientRect(),sc=s.width/1920;
+  if(anchor){const r=anchor.getBoundingClientRect();let x=(r.left-s.left)/sc,y=(r.bottom-s.top)/sc+20;
+    const h=menu.offsetHeight,w=menu.offsetWidth;if(y+h>1040)y=(r.top-s.top)/sc-h-20;menu.style.left=Math.min(Math.max(40,x),1880-w)+'px';menu.style.top=Math.max(40,y)+'px'}
+  else{menu.style.left=(1920-menu.offsetWidth)/2+'px';menu.style.top=(1080-menu.offsetHeight)/2+'px'}
+  setFocus(menu.querySelector('[data-mi]'));
+}
+function closePanel(){menu.classList.remove('show');scrim.classList.remove('show');mode='home';renderRows();setFocus(restore||lastHome);restore=null}
+let restore=null;
+function openTileMenu(el){
+  if(el.dataset.act!=='open')return;
+  const id=el.dataset.nav,i=+el.dataset.i,r=rows[id],name=r.apps[i];
+  const others=Object.keys(rows).filter(k=>k!==id);
+  const label={watch:'Watch together',kids:'Kids corner',house:'Around the house'};
+  const sel=(rid,idx)=>()=>{restore=document.querySelector(`[data-nav="${rid}"][data-i="${idx}"]`)};
+  const items=[];
+  if(i>0)items.push({label:'Move left',icon:ico.left,run:()=>{[r.apps[i-1],r.apps[i]]=[r.apps[i],r.apps[i-1]];after(id,i-1)}});
+  if(i<r.apps.length-1)items.push({label:'Move right',icon:ico.right,run:()=>{[r.apps[i+1],r.apps[i]]=[r.apps[i],r.apps[i+1]];after(id,i+1)}});
+  others.forEach(o=>items.push({label:'Move to '+label[o],icon:ico.row,run:()=>{r.apps.splice(i,1);rows[o].apps.push(name);after(o,rows[o].apps.length-1);toast(name+' moved to '+label[o])}}));
+  items.push({label:'Remove from home',icon:ico.del,danger:true,run:()=>{r.apps.splice(i,1);after(id,Math.max(0,i-1));toast(name+' removed')}});
+  openPanel('tile',name,items,el);
+}
+function after(rid,idx){requestAnimationFrame(()=>{setFocus(document.querySelector(`[data-nav="${rid}"][data-i="${idx}"]`)||group(rid)[0])})}
+function openPicker(rid){
+  const used=new Set(Object.values(rows).flatMap(r=>r.apps));
+  const avail=ALL_APPS.filter(a=>!used.has(a));
+  if(!avail.length)return toast('All apps are already on Home');
+  openPanel('picker','Add to this row',avail.map(a=>({label:a,icon:ico.app,run:()=>{rows[rid].apps.push(a);after(rid,rows[rid].apps.length-1);toast(a+' added')}})),null);
+}
+const ACCENTS=[['#F2B66D','Amber'],['#E8957A','Coral'],['#9CC5A1','Sage'],['#A8C4E0','Sky']];
+function setAccent(c){document.documentElement.style.setProperty('--accent',c)}
+function openAccent(){openPanel('accent','Accent colour',ACCENTS.map(([c,l])=>({color:c,label:l,run:()=>{setAccent(c);toast(l+' accent')}})),null)}
+
+/* ================= Prayer alert ================= */
+const tv=document.getElementById('tvplay'),alertEl=document.getElementById('alert'),timerBar=document.getElementById('alTimer');
+let alertTimer,alertStart,raf,adhanOn=false;
+function openAlert(){
+  const now=riyadhNow(),t=(window.__todayTimes||prayerTimes(now));
+  const p=t.filter(x=>x.at<=now).pop()||t[4];
+  document.getElementById('alTitle').textContent='حان الآن وقت صلاة '+p.ar;
+  document.getElementById('alSub').textContent=`It's time for ${p.en} · ${fmt12(p.at)} ${ampm(p.at)} · Riyadh`;
+  resetAdhan();
+  mode='alert';tv.classList.add('show');alertEl.style.animation='none';alertEl.offsetHeight;alertEl.style.animation='';
+  setFocus(group('alert')[0]);
+  alertStart=performance.now();cancelAnimationFrame(raf);
+  const tick=n=>{if(adhanOn)return;const left=Math.max(0,30-(n-alertStart)/1000);timerBar.style.width=(left/30*100)+'%';
+    document.getElementById('alFoot').textContent='Hides by itself in '+Math.ceil(left)+' s';if(left<=0)return closeAlert();raf=requestAnimationFrame(tick)};
+  raf=requestAnimationFrame(tick);
+}
+function playAdhan(){
+  if(adhanOn)return;adhanOn=true;cancelAnimationFrame(raf);
+  document.getElementById('pausedIcon').classList.add('show');
+  document.getElementById('adhanBtn').innerHTML='<span class="eq"><i></i><i></i><i></i><i></i></span><span>Adhan playing</span>';
+  document.getElementById('alFoot').textContent='Your show is paused · Dismiss stops the Adhan';timerBar.style.width='100%';
+  setFocus(group('alert')[1]);
+}
+function resetAdhan(){adhanOn=false;document.getElementById('pausedIcon').classList.remove('show');
+  document.getElementById('adhanBtn').innerHTML='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg><span>Play short Adhan</span>'}
+function closeAlert(){cancelAnimationFrame(raf);tv.classList.remove('show');resetAdhan();mode='home';setFocus(lastHome);toast('Back home')}
+
+/* ================= Input ================= */
+let holdT=null,held=false;
+document.addEventListener('keydown',e=>{
+  const k=e.key;
+  if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(k)){e.preventDefault();move(k.slice(5).toLowerCase());return}
+  if(k==='Enter'||k===' '){e.preventDefault();if(e.repeat)return;held=false;holdT=setTimeout(()=>{held=true;if(mode==='home')openTileMenu(focusEl)},600);return}
+  if(k==='m'||k==='M'){if(mode==='home')openTileMenu(focusEl);return}
+  if(k==='Escape'||k==='Backspace'){e.preventDefault();if(mode==='menu')closePanel();else if(mode==='alert')closeAlert();return}
+  if(k==='p'||k==='P'){if(mode==='home')openAlert()}
+});
+document.addEventListener('keyup',e=>{if(e.key==='Enter'||e.key===' '){clearTimeout(holdT);if(!held)activate(focusEl)}});
+
+/* pointer: tap = open, long-press / right-click = tile menu */
+let pressT=null,pressed=false;
+document.getElementById('stage').addEventListener('pointerdown',e=>{
+  const el=e.target.closest('[data-nav],[data-mi]');if(!el||e.button===2)return;pressed=false;
+  if(el.dataset.nav&&mode==='home'){setFocus(el);pressT=setTimeout(()=>{pressed=true;openTileMenu(el)},550)}
+});
+document.getElementById('stage').addEventListener('pointerup',e=>{
+  clearTimeout(pressT);const el=e.target.closest('[data-nav]');if(!el||pressed)return;
+  if(el.dataset.nav==='alert'||mode==='home'){setFocus(el);activate(el)}
+});
+document.getElementById('stage').addEventListener('contextmenu',e=>{const el=e.target.closest('[data-nav]');if(el&&mode==='home'){e.preventDefault();setFocus(el);openTileMenu(el)}});
+scrim.addEventListener('click',closePanel);
+document.getElementById('cAlert').addEventListener('click',()=>{if(mode==='menu')closePanel();if(mode==='home')openAlert()});
+document.getElementById('cAccent').addEventListener('click',()=>{if(mode==='home')openAccent()});
+
+/* ================= Scale to fit ================= */
+function fit(){
+  const ctrl=document.getElementById('controls').offsetHeight+40;
+  const s=Math.min((innerWidth-40)/1920,(innerHeight-ctrl-30)/1080);
+  const f=document.getElementById('frame');f.style.width=1920*s+'px';f.style.height=1080*s+'px';
+  document.getElementById('stage').style.transform=`scale(${s})`;
+}
+addEventListener('resize',fit);
+
+renderTop();renderRows();fit();setFocus(group('watch')[0]);
+setInterval(renderTop,15000);
+</script>
+</body>
+</html>

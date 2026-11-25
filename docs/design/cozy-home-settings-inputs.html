@@ -1,0 +1,332 @@
+<title>Cozy Home Settings and Inputs</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* Layout: same 1920x1080 TV stage as cozy-home-hifi.html, scaled to fit; Settings = right-side sheet, Inputs = popover under the Inputs button. Single dark look (it is the TV UI). */
+:root{
+  color-scheme:dark;
+  --page:#0E0B09; --bg:#231B16; --surface:#33281F; --surface-2:#3A2D24; --panel:#2B211B; --photo:#2A1F18; --line:#4A3A2E;
+  --text:#F6EBDD; --muted:#C9B8A3; --faint:#A08C78; --accent:#F2B66D; --accent-ink:#231B16; --ok:#9CC5A1;
+  --sans:'Nunito',system-ui,-apple-system,'Segoe UI',sans-serif; --ar:'Tajawal','Segoe UI',Tahoma,sans-serif;
+  --ease:cubic-bezier(.2,.8,.2,1);
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--page);color:var(--text);font-family:var(--sans);-webkit-font-smoothing:antialiased;overflow:hidden;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.ar{font-family:var(--ar)}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus{outline:none}
+#viewport{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
+#frame{position:relative;border-radius:18px;overflow:hidden;box-shadow:0 0 0 10px #050403,0 30px 80px rgba(0,0,0,.7);max-width:100%}
+#stage{width:1920px;height:1080px;transform-origin:top left;position:absolute;top:0;left:0;background:var(--bg);overflow:hidden}
+.safe{position:absolute;inset:54px 96px 48px}
+#controls{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;font-size:14px;color:var(--faint)}
+#controls button{padding:9px 16px;border-radius:999px;background:#241C16;border:1px solid #3B2F25;color:var(--text);font-weight:700}
+#controls button:hover,#controls button:focus-visible{border-color:var(--accent)}
+#controls .hint{align-self:center}
+@media (max-width:700px){#controls .hint{display:none}}
+
+/* home (same as hi-fi, static) */
+.top{display:flex;align-items:center;justify-content:space-between;height:96px}
+.greet .ar{font-size:26px;color:var(--muted);font-weight:500;line-height:1.1}
+.greet .en{font-size:48px;font-weight:900;letter-spacing:-.8px;line-height:1.1}
+.prayers{display:flex;align-items:flex-end;gap:38px;direction:rtl}
+.pr{display:flex;flex-direction:column;align-items:center;gap:4px;font-family:var(--ar)}
+.pr .n{font-size:21px;color:var(--muted);font-weight:500}
+.pr .t{font-size:26px;font-weight:800;direction:ltr;font-variant-numeric:tabular-nums}
+.pr.past{opacity:.45}
+.pr.next{padding:10px 22px;border-radius:20px;background:var(--surface);box-shadow:inset 0 0 0 3px var(--accent)}
+.pr.next .n{color:var(--accent);font-weight:700}
+.pr .cd{font-size:17px;color:var(--accent);font-weight:700;margin-top:-2px}
+.right{display:flex;align-items:center;gap:18px}
+.clock{font-size:46px;font-weight:800;font-variant-numeric:tabular-nums;margin-right:14px}
+.clock small{font-size:24px;color:var(--muted);font-weight:700;margin-left:6px}
+.round{width:76px;height:76px;border-radius:38px;background:var(--surface);display:flex;align-items:center;justify-content:center;transition:transform .2s var(--ease),box-shadow .2s}
+.round svg{width:34px;height:34px}
+.photo{position:relative;margin-top:30px;height:340px;border-radius:28px;overflow:hidden;background:var(--photo)}
+.photo svg.scene{position:absolute;inset:0;width:100%;height:100%}
+.photo .shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(20,14,10,.78) 0%,rgba(20,14,10,.25) 45%,transparent 70%)}
+.photo .cap{position:absolute;left:44px;bottom:36px;display:flex;flex-direction:column;gap:6px}
+.kicker{font-size:18px;font-weight:800;letter-spacing:2.5px;text-transform:uppercase;color:var(--accent)}
+.photo .title{font-size:40px;font-weight:900}
+.photo .dots{position:absolute;right:40px;bottom:40px;display:flex;gap:10px}
+.photo .dots i{width:10px;height:10px;border-radius:5px;background:rgba(246,235,221,.35)}
+.photo .dots i.on{width:28px;background:var(--text)}
+.label{font-size:24px;font-weight:800;color:var(--muted);margin:0 0 16px}
+.row{display:flex;gap:28px;align-items:center}
+.sec{margin-top:34px}
+.bottom{display:flex;gap:64px;margin-top:34px}
+.tile{border-radius:20px;display:flex;flex-direction:column;justify-content:space-between;padding:22px 24px;box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+.tile .mono{width:54px;height:54px;border-radius:16px;background:rgba(0,0,0,.22);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:26px}
+.tile .name{font-size:28px;font-weight:900}
+.tile.big{width:300px;height:180px}
+.tile.add{background:transparent;box-shadow:inset 0 0 0 3px var(--line);color:var(--faint);align-items:center;justify-content:center;padding:0}
+.tile.add.big{width:150px}.tile.add.pill{width:120px;height:120px;border-radius:60px}.tile.add.small{width:120px;height:120px}
+.tile.add svg{width:38px;height:38px}
+.focus{transform:scale(1.08);box-shadow:0 0 0 5px var(--accent),0 22px 50px rgba(0,0,0,.55)!important;z-index:2}
+.round.focus{transform:scale(1.1)}
+
+/* scrim, toast */
+.scrim{position:absolute;inset:0;background:rgba(10,7,5,.55);opacity:0;pointer-events:none;transition:opacity .25s;z-index:20}
+.scrim.show{opacity:1;pointer-events:auto}
+.toast{position:absolute;left:50%;bottom:60px;transform:translateX(-50%) translateY(20px);opacity:0;background:var(--panel);padding:16px 28px;border-radius:999px;font-size:22px;font-weight:700;box-shadow:0 0 0 2px var(--line);transition:all .3s var(--ease);z-index:40;pointer-events:none;white-space:nowrap}
+.toast.show{opacity:1;transform:translateX(-50%)}
+
+/* settings sheet */
+.sheet{position:absolute;top:0;right:0;bottom:0;width:760px;background:var(--panel);border-radius:34px 0 0 34px;box-shadow:-2px 0 0 0 var(--line),-30px 0 80px rgba(0,0,0,.55);z-index:30;
+  transform:translateX(104%);transition:transform .35s var(--ease);display:flex;flex-direction:column;padding:54px 0 40px}
+.sheet.show{transform:none}
+.sheet header{padding:0 56px 22px;display:flex;align-items:flex-end;justify-content:space-between}
+.sheet h2{margin:0;font-size:44px;font-weight:900;letter-spacing:-.5px;line-height:1.1}
+.sheet header .ar{font-size:24px;color:var(--muted);font-weight:500}
+.scroll{flex:1;overflow:hidden;position:relative}
+.list{padding:6px 40px 40px;display:flex;flex-direction:column;gap:6px;transition:transform .3s var(--ease)}
+.group{font-size:18px;font-weight:800;letter-spacing:2.5px;text-transform:uppercase;color:var(--faint);padding:26px 16px 8px}
+.item{display:flex;align-items:center;gap:20px;width:100%;min-height:84px;padding:14px 18px;border-radius:20px;text-align:left;transition:background .15s,box-shadow .15s}
+.item .ic{width:52px;height:52px;border-radius:26px;background:var(--surface-2);display:flex;align-items:center;justify-content:center;flex-shrink:0;color:var(--muted)}
+.item .ic svg{width:26px;height:26px}
+.item .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.item .t1{font-size:26px;font-weight:800}
+.item .t2{font-size:19px;color:var(--muted);font-weight:600}
+.item .pname{display:flex;align-items:baseline;gap:14px}
+.item .pname .ar{font-size:28px;font-weight:700}
+.item .pname .en{font-size:20px;color:var(--muted);font-weight:700}
+.item .time{font-size:24px;font-weight:800;color:var(--muted);font-variant-numeric:tabular-nums;margin-right:8px}
+.item .chev{width:28px;height:28px;color:var(--faint)}
+.item.focus{transform:none;background:var(--surface-2);box-shadow:inset 0 0 0 3px var(--accent)!important}
+.item.focus .ic{background:var(--surface)}
+.item.dim .t1,.item.dim .pname{opacity:.55}
+.sw-row{display:flex;gap:14px}
+.sw{width:48px;height:48px;border-radius:24px;position:relative}
+.sw.sel::after{content:"";position:absolute;inset:-6px;border-radius:30px;box-shadow:0 0 0 3px var(--text)}
+.switch{width:76px;height:42px;border-radius:21px;background:var(--surface);box-shadow:inset 0 0 0 2px var(--line);position:relative;flex-shrink:0;transition:background .2s}
+.switch::after{content:"";position:absolute;top:5px;left:5px;width:32px;height:32px;border-radius:16px;background:var(--faint);transition:transform .2s var(--ease),background .2s}
+.switch.on{background:var(--accent);box-shadow:none}
+.switch.on::after{transform:translateX(34px);background:var(--accent-ink)}
+.pill-status{display:inline-flex;align-items:center;gap:8px}
+.pill-status i{width:10px;height:10px;border-radius:5px;background:var(--ok)}
+.sheet footer{padding:14px 56px 0;font-size:17px;color:var(--faint);display:flex;gap:18px;flex-wrap:wrap}
+.sheet footer b{color:var(--muted);font-weight:800}
+
+/* inputs popover */
+.pop{position:absolute;top:168px;right:96px;width:620px;background:var(--panel);border-radius:26px;box-shadow:0 0 0 2px var(--line),0 30px 70px rgba(0,0,0,.6);padding:18px;z-index:30;
+  opacity:0;transform:translateY(10px) scale(.98);pointer-events:none;transition:opacity .22s var(--ease),transform .22s var(--ease)}
+.pop.show{opacity:1;transform:none;pointer-events:auto}
+.pop::before{content:"";position:absolute;top:-11px;right:142px;width:22px;height:22px;background:var(--panel);transform:rotate(45deg);box-shadow:-2px -2px 0 0 var(--line);border-radius:4px 0 0 0}
+.pop h3{margin:6px 14px 4px;font-size:28px;font-weight:900;display:flex;justify-content:space-between;align-items:baseline}
+.pop h3 .ar{font-size:22px;color:var(--muted);font-weight:500}
+.pop .now{margin:0 14px 12px;font-size:19px;color:var(--muted);font-weight:600}
+.pop .item{min-height:88px}
+.pop .item.off .t1,.pop .item.off .ic{opacity:.5}
+.badge{font-size:16px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;padding:6px 12px;border-radius:999px;background:var(--surface);color:var(--muted)}
+.badge.live{background:var(--accent);color:var(--accent-ink)}
+.pop .foot{margin:12px 14px 4px;font-size:17px;color:var(--faint)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div id="viewport">
+  <div id="frame">
+    <div id="stage" role="application" aria-label="Cozy Home: Settings and Inputs mockup">
+      <div class="safe">
+        <div class="top">
+          <div class="greet"><div class="ar">مساء الخير</div><div class="en">Good evening, family</div></div>
+          <div class="prayers" aria-label="Prayer times, Riyadh">
+            <div class="pr past"><div class="n">الفجر</div><div class="t">5:01</div></div>
+            <div class="pr past"><div class="n">الظهر</div><div class="t">11:44</div></div>
+            <div class="pr past"><div class="n">العصر</div><div class="t">2:43</div></div>
+            <div class="pr past"><div class="n">المغرب</div><div class="t">5:05</div></div>
+            <div class="pr next"><div class="n">العشاء</div><div class="t">6:35</div><div class="cd">بعد ٤٢ د</div></div>
+          </div>
+          <div class="right">
+            <div class="clock">5:53<small>PM</small></div>
+            <button class="round" data-nav="top" data-act="inputs" aria-label="TV inputs" id="btnInputs">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+            </button>
+            <button class="round" data-nav="top" data-act="settings" aria-label="Settings" id="btnSettings">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="photo">
+          <svg class="scene" viewBox="0 0 1600 360" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <rect width="1600" height="360" fill="#2A1E2A"/><rect y="150" width="1600" height="210" fill="#3B2630"/>
+            <circle cx="1240" cy="112" r="40" fill="#F6DDB4"/><circle cx="1259" cy="101" r="38" fill="#2A1E2A"/>
+            <path d="M0 250 C 260 190 480 230 720 205 C 980 178 1220 240 1600 200 L1600 360 L0 360Z" fill="#5A3328"/>
+            <path d="M0 300 C 300 255 560 300 860 270 C 1120 244 1380 300 1600 275 L1600 360 L0 360Z" fill="#7A4432"/>
+          </svg>
+          <div class="shade"></div>
+          <div class="cap"><div class="kicker">Family moments</div><div class="title">Trip Awesome Jordan</div></div>
+          <div class="dots" aria-hidden="true"><i></i><i></i><i class="on"></i><i></i></div>
+        </div>
+
+        <div class="sec">
+          <div class="label">Watch together</div>
+          <div class="row">
+            <div class="tile big" style="background:#2F4F5A"><span class="mono">H</span><span class="name">Haydra</span></div>
+            <div class="tile big" style="background:#7A3B2E"><span class="mono">Y</span><span class="name">YouTube</span></div>
+            <div class="tile big" style="background:#4A5D3A"><span class="mono">S</span><span class="name">Shahid</span></div>
+            <div class="tile big" style="background:#3E4A6B"><span class="mono">P</span><span class="name">PS5</span></div>
+            <div class="tile add big"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></div>
+          </div>
+        </div>
+        <div class="bottom">
+          <div><div class="label">Kids corner</div><div class="row"><div class="tile add pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></div></div></div>
+          <div><div class="label">Around the house</div><div class="row"><div class="tile add small"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></div></div></div>
+        </div>
+      </div>
+
+      <div class="scrim" id="scrim"></div>
+
+      <!-- SETTINGS -->
+      <aside class="sheet" id="sheet" role="dialog" aria-label="Settings">
+        <header><h2>Settings</h2><span class="ar">الإعدادات</span></header>
+        <div class="scroll"><div class="list" id="setList"></div></div>
+        <footer><span><b>Cozy Home</b> 1.0</span><span>Adhan: Sheikh Ibrahim Al-Madani, Masjid al-Haram</span></footer>
+      </aside>
+
+      <!-- INPUTS -->
+      <div class="pop" id="pop" role="dialog" aria-label="Inputs">
+        <h3><span>Inputs</span><span class="ar">مصادر الإدخال</span></h3>
+        <div class="now" id="inNow">Now showing: Home</div>
+        <div id="inList"></div>
+        <div class="foot">Hold OK to add an input to a row on Home</div>
+      </div>
+
+      <div class="toast" id="toast" role="status"></div>
+    </div>
+  </div>
+  <div id="controls">
+    <button id="cSettings">Open Settings</button>
+    <button id="cInputs">Open Inputs</button>
+    <span class="hint">Keyboard: arrows move · Enter selects · hold Enter on an input for its menu · Esc goes back</span>
+  </div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const svg=p=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+const I={
+  moon:'<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
+  play:'<path d="M8 5v14l11-7z"/>',
+  bell:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/>',
+  usb:'<path d="M12 2v14"/><path d="M8 6l4-4 4 4"/><circle cx="12" cy="19" r="2.5"/><path d="M12 12l-5-3v-2M12 10l5-3v-2"/>',
+  zoom:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M8 12h8M12 8v8"/>',
+  gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>',
+  chev:'<path d="M9 18l6-6-6-6"/>',
+  tv:'<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/>',
+  pad:'<path d="M6 9h12a4 4 0 0 1 3.8 5.3l-1 3a2.5 2.5 0 0 1-4.3.7L15 16H9l-1.5 2a2.5 2.5 0 0 1-4.3-.7l-1-3A4 4 0 0 1 6 9z"/><path d="M7 12v2M6 13h2M16 12h.01M18 14h.01"/>',
+  ant:'<path d="M12 12v9M8 21h8"/><path d="M5 3l7 9 7-9"/>',
+  home:'<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/>',
+  palette:'<circle cx="12" cy="12" r="9"/><circle cx="8" cy="10" r="1.2"/><circle cx="12" cy="7.5" r="1.2"/><circle cx="16" cy="10" r="1.2"/>'
+};
+const ACC=[['#F2B66D','Amber'],['#E8957A','Coral'],['#9CC5A1','Sage'],['#A8C4E0','Sky']];
+const state={accent:0,prayers:{fajr:true,dhuhr:true,asr:true,maghrib:true,isha:true},adhanBtn:true,zoom:true};
+const PRAY=[['fajr','الفجر','Fajr','5:01 AM'],['dhuhr','الظهر','Dhuhr','11:44 AM'],['asr','العصر','Asr','2:43 PM'],['maghrib','المغرب','Maghrib','5:05 PM'],['isha','العشاء','Isha','6:35 PM']];
+
+let toastT;
+function toast(t){const el=$('toast');el.textContent=t;el.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('show'),1800)}
+
+/* ---------- settings ---------- */
+function setItems(){
+  const L=[];
+  L.push({g:'Look'});
+  L.push({id:'accent',ic:I.palette,t1:'Accent colour',t2:ACC[state.accent][1]+' · left/right to change',right:'<div class="sw-row">'+ACC.map((a,i)=>`<span class="sw${i===state.accent?' sel':''}" style="background:${a[0]}"></span>`).join('')+'</div>',
+    lr:d=>{state.accent=(state.accent+d+4)%4;applyAccent();toast(ACC[state.accent][1]+' accent')}});
+  L.push({g:'Prayer alerts · Riyadh, Umm al-Qura'});
+  PRAY.forEach(([k,ar,en,tm])=>L.push({id:'p-'+k,ic:I.moon,prayer:[ar,en],right:`<span class="time">${tm}</span><span class="switch${state.prayers[k]?' on':''}"></span>`,dim:!state.prayers[k],
+    ok:()=>{state.prayers[k]=!state.prayers[k];toast(en+' alert '+(state.prayers[k]?'on':'off'))}}));
+  L.push({id:'adhan',ic:I.play,t1:'Show “Play Adhan”',t2:'Pauses the show, plays the Adhan, then resumes',right:`<span class="switch${state.adhanBtn?' on':''}"></span>`,
+    ok:()=>{state.adhanBtn=!state.adhanBtn;toast('Adhan button '+(state.adhanBtn?'on':'off'))}});
+  L.push({id:'test',ic:I.bell,t1:'Test the prayer alert',t2:'Shows the card now, over whatever is playing',right:svg(I.chev).replace('<svg','<svg class="chev"'),
+    ok:()=>toast('Showing a test alert…')});
+  L.push({g:'Family photos'});
+  L.push({id:'usb',ic:I.usb,t1:'Photos USB',t2:'<span class="pill-status"><i></i>Connected · CozyPhotos · 48 photos</span>',right:svg(I.chev).replace('<svg','<svg class="chev"'),
+    ok:()=>toast('Rescanning the USB drive…')});
+  L.push({g:'TV'});
+  L.push({id:'sys',ic:I.gear,t1:'System settings',t2:'Wi-Fi, picture, sound, accounts',right:svg(I.chev).replace('<svg','<svg class="chev"'),ok:()=>toast('Opening Android TV settings…')});
+  return L;
+}
+let setFocusIdx=0;
+function renderSettings(){
+  const items=setItems();const host=$('setList');let n=0;
+  host.innerHTML=items.map(it=>{
+    if(it.g)return `<div class="group">${it.g}</div>`;
+    const i=n++;
+    const main=it.prayer?`<span class="pname"><span class="ar">${it.prayer[0]}</span><span class="en">${it.prayer[1]}</span></span>`:`<span class="t1">${it.t1}</span><span class="t2">${it.t2}</span>`;
+    return `<button class="item${it.dim?' dim':''}${i===setFocusIdx?' focus':''}" data-si="${i}"><span class="ic">${svg(it.ic)}</span><span class="tx">${main}</span>${it.right||''}</button>`}).join('');
+  window.__setActs=items.filter(x=>!x.g);
+  host.querySelectorAll('[data-si]').forEach(b=>b.addEventListener('click',()=>{setFocusIdx=+b.dataset.si;const a=__setActs[setFocusIdx];a.ok?a.ok():a.lr&&a.lr(1);renderSettings()}));
+  scrollToFocus();
+}
+function scrollToFocus(){
+  const list=$('setList'),box=list.parentElement,el=list.querySelector('.item.focus');if(!el)return;
+  const cur=-(parseFloat((list.style.transform.match(/-?[\d.]+/)||[0])[0]));
+  const top=el.offsetTop,bot=top+el.offsetHeight,h=box.clientHeight;let y=cur;
+  if(bot-y>h-30)y=bot-h+30; if(top-y<30)y=Math.max(0,top-80);
+  list.style.transform=`translateY(${-y}px)`;
+}
+function applyAccent(){document.documentElement.style.setProperty('--accent',ACC[state.accent][0])}
+
+/* ---------- inputs ---------- */
+const INPUTS=[
+  {k:'home',ic:I.home,t1:'Home',t2:'Cozy Home',live:true},
+  {k:'hdmi1',ic:I.tv,t1:'HDMI 1',t2:'Nothing connected',off:true},
+  {k:'hdmi2',ic:I.pad,t1:'PS5',t2:'HDMI 2 · connected'},
+  {k:'hdmi3',ic:I.tv,t1:'HDMI 3',t2:'Nothing connected',off:true},
+  {k:'live',ic:I.ant,t1:'Live TV',t2:'Antenna'}
+];
+let inFocus=2,inMenu=false;
+function renderInputs(){
+  $('inList').innerHTML=INPUTS.map((x,i)=>`<button class="item${x.off?' off':''}${i===inFocus?' focus':''}" data-ii="${i}"><span class="ic">${svg(x.ic)}</span><span class="tx"><span class="t1">${x.t1}</span><span class="t2">${x.t2}</span></span>${x.live?'<span class="badge live">On now</span>':x.off?'':'<span class="badge">Ready</span>'}</button>`).join('');
+  $('inList').querySelectorAll('[data-ii]').forEach(b=>b.addEventListener('click',()=>{inFocus=+b.dataset.ii;pickInput()}));
+}
+function pickInput(){const x=INPUTS[inFocus];
+  if(x.live)return close();
+  if(x.off){toast(x.t1+': nothing is plugged in');return}
+  close();toast('Switching to '+x.t1+'…');
+}
+
+/* ---------- modes ---------- */
+let mode='home';
+function openSettings(){close(true);mode='settings';setFocusIdx=0;$('setList').style.transform='translateY(0)';renderSettings();$('scrim').classList.add('show');$('sheet').classList.add('show');mark('btnSettings')}
+function openInputs(){close(true);mode='inputs';inFocus=2;renderInputs();$('scrim').classList.add('show');$('pop').classList.add('show');mark('btnInputs')}
+function close(silent){$('sheet').classList.remove('show');$('pop').classList.remove('show');$('scrim').classList.remove('show');mode='home';if(!silent)mark(lastBtn)}
+let lastBtn='btnSettings';
+function mark(id){document.querySelectorAll('.round').forEach(b=>b.classList.remove('focus'));lastBtn=id;if(mode==='home')$(id).classList.add('focus')}
+
+let holdT=null,held=false;
+document.addEventListener('keydown',e=>{
+  const k=e.key;
+  if(k.startsWith('Arrow')){e.preventDefault();
+    if(mode==='settings'){const n=__setActs.length;
+      if(k==='ArrowDown')setFocusIdx=Math.min(n-1,setFocusIdx+1);
+      else if(k==='ArrowUp')setFocusIdx=Math.max(0,setFocusIdx-1);
+      else{const a=__setActs[setFocusIdx];if(a.lr)a.lr(k==='ArrowRight'?1:-1);else if(k==='ArrowRight')return;else{close();return}}
+      renderSettings();return}
+    if(mode==='inputs'){if(k==='ArrowDown')inFocus=Math.min(INPUTS.length-1,inFocus+1);else if(k==='ArrowUp')inFocus=Math.max(0,inFocus-1);renderInputs();return}
+    if(k==='ArrowLeft')mark('btnInputs');if(k==='ArrowRight')mark('btnSettings');return}
+  if(k==='Enter'||k===' '){e.preventDefault();if(e.repeat)return;held=false;
+    holdT=setTimeout(()=>{held=true;if(mode==='inputs'){const x=INPUTS[inFocus];if(!x.live){close();toast(x.t1+' added to Around the house')}}},600);return}
+  if(k==='Escape'||k==='Backspace'){e.preventDefault();if(mode!=='home')close()}
+});
+document.addEventListener('keyup',e=>{if(e.key!=='Enter'&&e.key!==' ')return;clearTimeout(holdT);if(held)return;
+  if(mode==='settings'){const a=__setActs[setFocusIdx];a.ok?a.ok():a.lr&&a.lr(1);renderSettings()}
+  else if(mode==='inputs')pickInput();
+  else (lastBtn==='btnSettings'?openSettings:openInputs)();
+});
+$('scrim').addEventListener('click',()=>close());
+$('btnSettings').addEventListener('click',openSettings);$('btnInputs').addEventListener('click',openInputs);
+$('cSettings').addEventListener('click',e=>{e.currentTarget.blur();openSettings()});
+$('cInputs').addEventListener('click',e=>{e.currentTarget.blur();openInputs()});
+
+function fit(){
+  const ctrl=$('controls').offsetHeight+40,avail=document.body.clientWidth-32;
+  const s=Math.min(avail/1920,(innerHeight-ctrl-30)/1080);
+  const f=$('frame');f.style.width=1920*s+'px';f.style.height=1080*s+'px';$('stage').style.transform=`scale(${s})`;
+}
+addEventListener('resize',fit);fit();
+openSettings();
+</script>
