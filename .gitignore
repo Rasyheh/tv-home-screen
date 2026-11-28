@@ -28,3 +28,6 @@ Thumbs.db
 
 # Kotlin 2.x compiler cache
 .kotlin/
+
+# IDE (VS Code Kotlin) output
+*/bin/
