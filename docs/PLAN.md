@@ -121,14 +121,15 @@ Each phase: Claude Code shows its plan → Rasheed approves → build → test �
 - If Google TV still takes over: **ask**, then `pm disable-user --user 0 com.google.android.apps.tv.launcherx`; test casting, inputs, settings, account screens. Log undo: `adb shell pm enable com.google.android.apps.tv.launcherx`.
 - ✅ Home always lands on Cozy Home; undo logged.
 
-### Phase 9 — Optional debloat (CleanYourTV as reference)
+### Phase 9 — Optional debloat (CleanYourTV as reference) — ⏸️ skipped for now (deferred 2026-11-28)
+- **Status:** Rasheed decided on 2026-11-28 to skip this phase for now and go straight to Phase 10 and then v2. Nothing was disabled for debloat; the only disabled packages are the two from Phase 8. Pick it up later if wanted, with the rules below.
 - Read CleanYourTV's package lists; match them against the Phase 1 package list. Don't run its scripts.
 - Propose batches (≤5) with what each package does, risk and undo; Rasheed approves each batch.
 - ✅ Approved packages disabled, everything logged, TV fully working.
 
-### Phase 10 — Finish
-- README: what Cozy Home is, how to build/install, how to undo everything (from `tv-logs/CHANGELOG.md`), font licenses (OFL), CleanYourTV credit if used.
-- Turn off network debugging on the TV.
+### Phase 10 — Finish — ✅ done 2026-11-28
+- README: what Cozy Home is, how to build/install, how to undo everything (from `tv-logs/CHANGELOG.md`), font licenses (OFL), CleanYourTV credit if used. → `README.md` (no CleanYourTV credit: Phase 9 skipped).
+- Turn off network debugging on the TV. → **Deferred until v2 is done**, because v2 needs ADB. Switch it off then (port 5555 is unencrypted).
 
 ---
 
