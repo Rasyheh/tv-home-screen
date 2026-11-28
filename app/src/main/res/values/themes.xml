@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Platform theme only (no AppCompat). Window ground = hi-fi background, so no white flash on launch. -->
+    <style name="Theme.CozyHome" parent="android:Theme.DeviceDefault.NoActionBar">
+        <item name="android:windowBackground">@color/background</item>
+        <item name="android:windowFullscreen">true</item>
+    </style>
+    <color name="background">#231B16</color>
+    <color name="accent">#F2B66D</color>
+</resources>
