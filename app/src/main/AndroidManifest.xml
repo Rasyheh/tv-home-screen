@@ -51,6 +51,16 @@
             </intent-filter>
         </activity>
 
+        <!-- Phase 8 plan B: TCL sends this on every Home press. Exported because the system sends it;
+             the worst any other app could do with it is bring Cozy Home to the front. -->
+        <receiver
+            android:name=".home.HomeKeyReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="tcl.sys.intent.action.ENTER_HOME" />
+            </intent-filter>
+        </receiver>
+
         <!-- The prayer card and Adhan; runs only while the card is up. -->
         <service
             android:name=".alert.AlertService"
