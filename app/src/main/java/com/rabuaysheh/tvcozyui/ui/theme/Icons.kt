@@ -1,0 +1,49 @@
+package com.rabuaysheh.tvcozyui.ui.theme
+
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.addPathNodes
+import androidx.compose.ui.unit.dp
+
+/**
+ * The hi-fi's stroke icons (24×24 viewBox, 2 px stroke, round caps), copied from its inline SVGs.
+ * Drawn white; tint them with ColorFilter.tint at the call site.
+ */
+object CozyIcons {
+    val Tv = stroke("M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z", "M8 21h8M12 17v4")
+    val Settings = stroke(
+        "M9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0z",
+        "M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z",
+    )
+    val Plus = stroke("M12 5v14M5 12h14", width = 2.4f)
+    val Crescent = stroke("M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z")
+    val Play = fill("M8 5v14l11-7z")
+    val Left = stroke("M15 18l-6-6 6-6")
+    val Right = stroke("M9 18l6-6-6-6")
+    val Rows = stroke("M4 7h16M4 12h16M4 17h10")
+    val Trash = stroke("M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14")
+    val App = stroke("M8 4h8a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4V8a4 4 0 0 1 4-4z")
+
+    private fun builder() = ImageVector.Builder(
+        defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f,
+    )
+
+    private fun stroke(vararg paths: String, width: Float = 2f): ImageVector = builder().apply {
+        paths.forEach {
+            addPath(
+                pathData = addPathNodes(it),
+                stroke = SolidColor(Color.White),
+                strokeLineWidth = width,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
+            )
+        }
+    }.build()
+
+    private fun fill(path: String): ImageVector = builder().apply {
+        addPath(pathData = addPathNodes(path), fill = SolidColor(Color.White))
+    }.build()
+}

@@ -31,3 +31,6 @@ Thumbs.db
 
 # IDE (VS Code Kotlin) output
 */bin/
+
+# Local screenshot scratch (Playwright MCP)
+.playwright-mcp/
