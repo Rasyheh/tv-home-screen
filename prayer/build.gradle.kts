@@ -17,5 +17,7 @@ kotlin {
 }
 
 dependencies {
+    // adhan-java: 28 KB, plain Java 8, no runtime dependencies.
+    implementation(libs.adhan)
     testImplementation(libs.junit)
 }
