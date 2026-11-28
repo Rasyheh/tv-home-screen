@@ -9,6 +9,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -39,6 +43,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.tv.material3.Text
+import com.rabuaysheh.tvcozyui.photos.FrameMath
 import com.rabuaysheh.tvcozyui.photos.Photo
 import com.rabuaysheh.tvcozyui.photos.PhotoCaption
 import com.rabuaysheh.tvcozyui.photos.PhotoSlideshowState
@@ -59,8 +64,10 @@ private sealed interface FrameContent {
 }
 
 /**
- * "Family moments": full-width frame, 340 px tall, radius 28. Shows the USB photos one at a time with
- * a 1 s crossfade (no zoom, no drift); with no drive or no photos, the hi-fi's still night scene.
+ * "Family moments": full-width frame, 340 px tall, radius 28, with the hi-fi's still night scene
+ * behind everything. Each USB photo sits whole (resized to fit, never cropped) in a 16:9 box with
+ * 20 px corners, centred between the caption and the dots, and crossfades over 1 s (no zoom, no drift).
+ * With no drive or no photos the box is empty and the caption says what to do.
  * Not focusable, so it never moves the D-pad order or leaves the safe area.
  */
 @Composable
@@ -76,23 +83,37 @@ fun PhotoFrame(slideshow: PhotoSlideshowState) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(340.px)
+            .height(FrameMath.FRAME_H.px)
             .clip(shape)
             .background(CozyColors.PhotoBg)
-            .onSizeChanged { slideshow.frameSize = it },
+            .nightScene()
+            .background(Shade),
     ) {
-        Crossfade(targetState = content, animationSpec = tween(CROSSFADE_MS), label = "photo") { c ->
-            Box(Modifier.fillMaxSize()) {
-                when (c) {
-                    is FrameContent.Picture -> Image(
-                        bitmap = remember(c.photo) { c.photo.bitmap.asImageBitmap() },
+        Box(
+            Modifier
+                .offset(x = FrameMath.BOX_LEFT.px)
+                .size(FrameMath.BOX_W.px, FrameMath.BOX_H.px)
+                .onSizeChanged { slideshow.boxSize = it },
+        ) {
+            Crossfade(targetState = photo, animationSpec = tween(CROSSFADE_MS), label = "photo") { p ->
+                if (p != null) {
+                    val bitmap = remember(p) { p.bitmap.asImageBitmap() }
+                    Image(
+                        bitmap = bitmap,
                         contentDescription = null,
                         contentScale = ContentScale.FillBounds,
-                        modifier = Modifier.fillMaxSize(),
+                        // The largest size with the photo's shape that fits the box, centred.
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .wrapContentSize()
+                            .aspectRatio(bitmap.width.toFloat() / bitmap.height)
+                            .clip(RoundedCornerShape(FrameMath.BOX_RADIUS.px)),
                     )
-                    is FrameContent.Scene -> Box(Modifier.fillMaxSize().nightScene())
                 }
-                Box(Modifier.fillMaxSize().background(Shade))
+            }
+        }
+        Crossfade(targetState = content, animationSpec = tween(CROSSFADE_MS), label = "caption") { c ->
+            Box(Modifier.fillMaxSize()) {
                 when (c) {
                     is FrameContent.Picture -> Caption(
                         title = PhotoCaption.title(c.photo.name),
@@ -102,14 +123,17 @@ fun PhotoFrame(slideshow: PhotoSlideshowState) {
                 }
             }
         }
-        PageDots(pages, page, Modifier.align(Alignment.BottomEnd).padding(end = 40.px, bottom = 40.px))
+        PageDots(pages, page, Modifier.align(Alignment.BottomEnd).padding(end = FrameMath.DOTS_RIGHT.px, bottom = 40.px))
     }
 }
 
 @Composable
 private fun BoxScope.Caption(title: String?, subtitle: String?) {
     Column(
-        modifier = Modifier.align(Alignment.BottomStart).padding(start = 44.px, bottom = 36.px),
+        modifier = Modifier
+            .align(Alignment.BottomStart)
+            .padding(start = FrameMath.CAPTION_LEFT.px, bottom = 36.px)
+            .widthIn(max = FrameMath.CAPTION_MAX_W.px),
         verticalArrangement = Arrangement.spacedBy(6.px),
     ) {
         Text(
@@ -153,6 +177,8 @@ private fun BoxScope.Caption(title: String?, subtitle: String?) {
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 20.tx,
                 color = CozyColors.TextMuted,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }

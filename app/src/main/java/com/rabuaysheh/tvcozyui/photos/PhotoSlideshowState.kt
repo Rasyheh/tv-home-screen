@@ -27,7 +27,7 @@ import java.time.ZonedDateTime
 
 /**
  * The family-photo slideshow: scans the USB drive, picks the photo for this 5-minute slot, and
- * decodes it at the frame's size. Holds one photo; during the crossfade the frame keeps the
+ * decodes it to fit the photo box. Holds one photo; during the crossfade the frame keeps the
  * previous one too, so at most two bitmaps live at a time.
  */
 @Stable
@@ -42,8 +42,10 @@ class PhotoSlideshowState internal constructor() {
         internal set
     var dots by mutableStateOf(0 to 0)
         internal set
-    /** Where the frame is drawn, in real pixels; decoding waits for it. */
-    var frameSize by mutableStateOf(IntSize.Zero)
+    /** The photo box's size in real pixels; decoding waits for it. */
+    var boxSize by mutableStateOf(IntSize.Zero)
+    /** The box size [photo] was decoded for. */
+    internal var decodedFor = IntSize.Zero
 
     internal var rescan by mutableIntStateOf(0)
     internal var lateRescan by mutableIntStateOf(0)
@@ -83,7 +85,7 @@ fun rememberPhotoSlideshow(now: ZonedDateTime): PhotoSlideshowState {
     val date = now.toLocalDate()
     val order = remember(ready, date) { ready?.let { Slideshow.order(it.names, date) }.orEmpty() }
     val index = Slideshow.index(order.size, slot, state.skip)
-    val size = state.frameSize
+    val size = state.boxSize
 
     LaunchedEffect(ready?.folder, order, index, size) {
         if (ready == null || order.isEmpty()) {
@@ -94,7 +96,7 @@ fun rememberPhotoSlideshow(now: ZonedDateTime): PhotoSlideshowState {
         }
         if (size.width <= 0 || size.height <= 0) return@LaunchedEffect
         // Already showing it (e.g. a rescan that found the same folder): keep it, no flicker.
-        if (state.photo?.name == order[index] && state.photo?.bitmap?.width == size.width) return@LaunchedEffect
+        if (state.photo?.name == order[index] && state.decodedFor == size) return@LaunchedEffect
         // Try this slot's photo; if it won't decode (an odd HEIC, a broken file), the next ones.
         val tries = minOf(order.size, MAX_TRIES)
         val found = withContext(Dispatchers.IO) {
@@ -104,6 +106,7 @@ fun rememberPhotoSlideshow(now: ZonedDateTime): PhotoSlideshowState {
             }
         }
         state.photo = found?.second
+        state.decodedFor = size
         state.unreadable = found == null
         state.dots = Slideshow.dots(order.size, found?.first ?: index)
     }
