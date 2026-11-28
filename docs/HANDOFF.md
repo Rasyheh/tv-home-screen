@@ -135,7 +135,8 @@ Simple stroke icons (no emoji), 2 px stroke, round caps: TV/input, settings gear
 - Riyadh coordinates: 24.7136 N, 46.6753 E. Time zone: Asia/Riyadh.
 - Use zone Asia/Riyadh explicitly, not the TV's zone setting.
 - Recalculate at midnight and on app start/resume.
-- Note: Umm al-Qura sets Isha = Maghrib + 90 min, and **+120 min during Ramadan**. adhan's Umm al-Qura method doesn't switch for Ramadan by itself (confirm in source), so we add the adjustment using the Hijri month from `java.time.chrono.HijrahDate` (Umm al-Qura based).
+- Note: Umm al-Qura sets Isha = Maghrib + 90 min, and **+120 min during Ramadan**. adhan's Umm al-Qura method doesn't switch for Ramadan by itself (confirmed in adhan-java 1.2.1: fixed 90 min, Javadoc says add +30 yourself), so we add the adjustment using the Hijri month from `java.time.chrono.HijrahDate` (Umm al-Qura based).
+- The official calendar rounds times **up** to the minute; adhan rounds to nearest. `:prayer` uses adhan's raw solar times and rounds up (checked against all 365 days of 2026, every prayer within 1 minute).
 - **Verify** a week of times against the official Umm al-Qura calendar before calling it done.
 
 ### Prayer alert
