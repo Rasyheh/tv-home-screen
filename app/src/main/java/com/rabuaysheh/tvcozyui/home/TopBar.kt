@@ -58,6 +58,7 @@ fun TopBar(
     onInputs: () -> Unit,
     onSettings: () -> Unit,
     settingsRequester: FocusRequester,
+    inputsRequester: FocusRequester,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth().height(96.px),
@@ -69,7 +70,7 @@ fun TopBar(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Clock(time)
             Spacer(Modifier.width((14 + 18).px))
-            RoundButton(CozyIcons.Tv, "TV inputs", onInputs)
+            RoundButton(CozyIcons.Tv, "TV inputs", onInputs, Modifier.focusRequester(inputsRequester))
             Spacer(Modifier.width(18.px))
             // Settings sits on the right safe-area line, so it grows leftwards.
             RoundButton(CozyIcons.Settings, "Settings", onSettings, Modifier.focusRequester(settingsRequester), Grow.FROM_END)

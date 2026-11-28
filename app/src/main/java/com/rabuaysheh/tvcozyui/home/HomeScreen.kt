@@ -1,5 +1,9 @@
 package com.rabuaysheh.tvcozyui.home
 
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,31 +17,56 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import com.rabuaysheh.tvcozyui.data.LayoutStore
 import com.rabuaysheh.tvcozyui.prayer.PrayerTimesCalculator
-import com.rabuaysheh.tvcozyui.rows.SampleRows
+import com.rabuaysheh.tvcozyui.rows.Catalog
+import com.rabuaysheh.tvcozyui.rows.CatalogEntry
+import com.rabuaysheh.tvcozyui.rows.CatalogSnapshot
+import com.rabuaysheh.tvcozyui.rows.HomeLayout
+import com.rabuaysheh.tvcozyui.rows.RowId
+import com.rabuaysheh.tvcozyui.rows.TileImages
+import com.rabuaysheh.tvcozyui.rows.TileKey
 import com.rabuaysheh.tvcozyui.ui.components.CozyPanel
 import com.rabuaysheh.tvcozyui.ui.components.CozyToast
+import com.rabuaysheh.tvcozyui.ui.components.MenuItem
+import com.rabuaysheh.tvcozyui.ui.components.PanelGroupLabel
+import com.rabuaysheh.tvcozyui.ui.components.PanelPlacement
 import com.rabuaysheh.tvcozyui.ui.components.cozyClickable
 import com.rabuaysheh.tvcozyui.ui.components.cozyFocus
+import com.rabuaysheh.tvcozyui.ui.components.firstFocus
 import com.rabuaysheh.tvcozyui.ui.components.rememberInteraction
 import com.rabuaysheh.tvcozyui.ui.components.rememberToastState
 import com.rabuaysheh.tvcozyui.ui.theme.CozyColors
+import com.rabuaysheh.tvcozyui.ui.theme.CozyIcons
 import com.rabuaysheh.tvcozyui.ui.theme.SafeArea
 import com.rabuaysheh.tvcozyui.ui.theme.px
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** Accent options for the Settings panel, in the hi-fi's order. */
 val AccentNames = listOf("Amber", "Coral", "Sage", "Sky")
+
+private data class MenuTarget(val row: RowId, val tile: CatalogEntry, val anchor: Rect)
 
 /** The cozy home screen, laid out on the hi-fi's 1920×1080 grid with its safe area. */
 @Composable
@@ -48,18 +77,64 @@ fun HomeScreen(accentIndex: Int, onAccentChange: (Int) -> Unit) {
     val today = remember(date) { calculator.timesFor(date) }
     val slots = remember(now) { PrayerStrip.build(today, calculator.nextPrayer(now.toInstant()), now) }
 
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val store = remember { LayoutStore(context) }
+    val catalog = remember { Catalog(context) }
+    val images = remember { TileImages(catalog) }
+
+    // The layout as last read or edited (edits show at once; the save runs in the background).
+    var layout by remember { mutableStateOf<HomeLayout?>(null) }
+    LaunchedEffect(Unit) { store.layout.collect { layout = it } }
+    var snapshot by remember { mutableStateOf<CatalogSnapshot?>(null) }
+    var reload by remember { mutableIntStateOf(0) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { reload++ }
+    PackageChanges { images.clear(); reload++ }
+    val names = layout?.names
+    LaunchedEffect(reload, names) {
+        val current = layout ?: return@LaunchedEffect
+        val fresh = withContext(Dispatchers.IO) { catalog.load(current.names) }
+        prefetch(images, current, fresh)
+        snapshot = fresh
+    }
+
     val toast = rememberToastState()
     var accentPanel by remember { mutableStateOf(false) }
+    var inputsPanel by remember { mutableStateOf(false) }
+    var menu by remember { mutableStateOf<MenuTarget?>(null) }
+    var pickerRow by remember { mutableStateOf<RowId?>(null) }
+    var focusTarget by remember { mutableStateOf<Pair<RowId, String>?>(null) }
+    var started by remember { mutableStateOf(false) }
 
-    val watch = remember { RowFocus(SampleRows.watchTogether.size + 1) }
-    val kids = remember { RowFocus(SampleRows.kidsCorner.size + 1) }
-    val house = remember { RowFocus(SampleRows.aroundTheHouse.size + 1) }
+    val rowFocus = remember { RowId.entries.associateWith { RowFocus() } }
     val settingsRequester = remember { FocusRequester() }
+    val inputsRequester = remember { FocusRequester() }
     val firstSwatch = remember { FocusRequester() }
+    val firstItem = remember { FocusRequester() }
 
-    LaunchedEffect(Unit) { watch.requesters.first().requestFocus() }
-    LaunchedEffect(accentPanel) {
-        if (accentPanel) firstSwatch.requestFocus()
+    val ready = layout != null && snapshot != null
+    val present: (String) -> Boolean = { snapshot?.has(it) == true }
+    fun tiles(row: RowId): List<CatalogEntry> {
+        val l = layout ?: return emptyList()
+        val s = snapshot ?: return emptyList()
+        return l.visible(row) { s.has(it) }.map { s.byKey.getValue(it) }
+    }
+    fun edit(change: (HomeLayout) -> HomeLayout) {
+        val old = layout ?: return
+        val new = change(old)
+        if (new == old) return
+        layout = new
+        scope.launch { store.save(new) }
+    }
+    fun open(tile: CatalogEntry) {
+        if (!catalog.open(context, tile.key)) toast.show("Couldn't open ${tile.name}")
+    }
+
+    LaunchedEffect(ready) {
+        if (ready && !started) {
+            started = true
+            focusTarget = RowId.WATCH to (tiles(RowId.WATCH).firstOrNull()?.key ?: ADD_KEY)
+        }
     }
 
     Box(Modifier.fillMaxSize().background(CozyColors.Background)) {
@@ -69,51 +144,183 @@ fun HomeScreen(accentIndex: Int, onAccentChange: (Int) -> Unit) {
             TopBar(
                 time = now.toLocalTime(),
                 slots = slots,
-                onInputs = { toast.show("Inputs: HDMI 1 · HDMI 2 · Live TV") },
+                onInputs = { inputsPanel = true },
                 onSettings = { accentPanel = true },
                 settingsRequester = settingsRequester,
+                inputsRequester = inputsRequester,
             )
             Spacer(Modifier.height(30.px))
             PhotoFrame()
             Spacer(Modifier.height(34.px))
-            AppRow(
-                label = "Watch together",
-                apps = SampleRows.watchTogether,
-                style = TileStyle.BIG,
-                focus = watch,
-                onOpen = { toast.show("Opening $it…") },
-                onAdd = { toast.show("Adding apps comes in Phase 5") },
-                bleedEnd = SafeArea.SIDES.px,
-                startsAtEdge = true,
-                endsAtEdge = true,
+            if (ready) {
+                val kids = rowFocus.getValue(RowId.KIDS)
+                @Composable
+                fun RowSlot(row: RowId, style: TileStyle, modifier: Modifier, bleedEnd: Int, startsAtEdge: Boolean, endsAtEdge: Boolean, down: ((Float) -> FocusRequester)?) {
+                    val focus = rowFocus.getValue(row)
+                    AppRow(
+                        label = row.label,
+                        tiles = tiles(row),
+                        style = style,
+                        focus = focus,
+                        images = images,
+                        onOpen = ::open,
+                        onHold = { tile ->
+                            val anchor = focus.bounds[tile.key] ?: Rect.Zero
+                            menu = MenuTarget(row, tile, anchor)
+                        },
+                        onAdd = {
+                            val l = layout ?: return@AppRow
+                            val s = snapshot ?: return@AppRow
+                            if ((s.apps + s.inputs).all { l.isOnHome(it.key) }) {
+                                toast.show("All apps are already on Home")
+                            } else {
+                                pickerRow = row
+                            }
+                        },
+                        modifier = modifier,
+                        bleedEnd = bleedEnd.px,
+                        startsAtEdge = startsAtEdge,
+                        endsAtEdge = endsAtEdge,
+                        down = down,
+                        focusKey = focusTarget?.takeIf { it.first == row }?.second,
+                        onFocused = { focusTarget = null },
+                    )
+                }
                 // Down from Watch together always lands in Kids corner, on the nearest tile (hi-fi D-pad).
-                down = { x -> kids.nearest(x) },
+                RowSlot(RowId.WATCH, TileStyle.BIG, Modifier, SafeArea.SIDES, startsAtEdge = true, endsAtEdge = true) { x -> kids.nearest(x) }
+                Spacer(Modifier.height(34.px))
+                // Kids corner on the left line, Around the house ending on the right line (at least 64 px apart).
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(64.px, Alignment.End),
+                ) {
+                    RowSlot(RowId.KIDS, TileStyle.PILL, Modifier.weight(1f), 32, startsAtEdge = true, endsAtEdge = false, down = null)
+                    RowSlot(RowId.HOUSE, TileStyle.SMALL, Modifier, SafeArea.SIDES, startsAtEdge = false, endsAtEdge = true, down = null)
+                }
+            }
+        }
+
+        TileMenu(
+            target = menu,
+            tilesOf = ::tiles,
+            firstItem = firstItem,
+            onDismiss = { t ->
+                menu = null
+                focusTarget = t.row to t.tile.key
+            },
+            onAction = { t, action ->
+                menu = null
+                val key = t.tile.key
+                when (action) {
+                    is MenuAction.Left -> {
+                        edit { it.moveLeft(t.row, key, present) }
+                        focusTarget = t.row to key
+                    }
+                    is MenuAction.Right -> {
+                        edit { it.moveRight(t.row, key, present) }
+                        focusTarget = t.row to key
+                    }
+                    is MenuAction.MoveTo -> {
+                        edit { it.moveTo(t.row, key, action.to) }
+                        focusTarget = action.to to key
+                        toast.show("${t.tile.name} moved to ${action.to.label}")
+                    }
+                    is MenuAction.Remove -> {
+                        val shown = tiles(t.row).map { it.key }
+                        val i = shown.indexOf(key)
+                        val next = shown.getOrNull(i - 1) ?: shown.getOrNull(i + 1) ?: ADD_KEY
+                        edit { it.remove(t.row, key) }
+                        focusTarget = t.row to next
+                        toast.show("${t.tile.name} removed")
+                    }
+                }
+            },
+        )
+
+        val pickRow = pickerRow
+        val pickL = layout
+        val pickS = snapshot
+        CozyPanel(
+            visible = pickRow != null && pickL != null && pickS != null,
+            title = "Add to this row",
+            onDismiss = {
+                pickerRow = null
+                if (pickRow != null) focusTarget = pickRow to ADD_KEY
+            },
+            firstFocus = firstItem,
+            // Hi-fi: the whole picker is at most 860 px tall; ~90 of that is padding and title.
+            maxHeight = 770.px,
+        ) {
+            if (pickRow != null && pickL != null && pickS != null) {
+                val apps = pickS.apps.filter { !pickL.isOnHome(it.key) }
+                val inputs = pickS.inputs.filter { !pickL.isOnHome(it.key) }
+                val add = { entry: CatalogEntry ->
+                    pickerRow = null
+                    edit { it.add(pickRow, entry.key) }
+                    focusTarget = pickRow to entry.key
+                    toast.show("${entry.name} added")
+                }
+                apps.forEachIndexed { i, entry ->
+                    MenuItem(CozyIcons.App, entry.name, { add(entry) }, Modifier.firstFocus(if (i == 0) firstItem else null))
+                }
+                if (inputs.isNotEmpty()) {
+                    PanelGroupLabel("Inputs")
+                    inputs.forEachIndexed { i, entry ->
+                        MenuItem(inputIcon(entry), entry.name, { add(entry) }, Modifier.firstFocus(if (apps.isEmpty() && i == 0) firstItem else null))
+                    }
+                }
+            }
+        }
+
+        val inputsList = snapshot?.inputs.orEmpty()
+        val focusInput = inputsList.firstOrNull { it.connected && it.inputKind != com.rabuaysheh.tvcozyui.rows.InputKind.TUNER }
+        CozyPanel(
+            visible = inputsPanel,
+            title = "Inputs",
+            onDismiss = {
+                inputsPanel = false
+                runCatching { inputsRequester.requestFocus() }
+            },
+            placement = PanelPlacement.TopEnd(top = 168, end = SafeArea.SIDES),
+            firstFocus = firstItem,
+            width = 620.px,
+            pointerFromEnd = INPUTS_POINTER_FROM_END,
+            header = { InputsHeader() },
+        ) {
+            InputsHomeItem(
+                onClick = {
+                    inputsPanel = false
+                    runCatching { inputsRequester.requestFocus() }
+                },
+                modifier = Modifier.firstFocus(if (focusInput == null) firstItem else null),
             )
-            Spacer(Modifier.height(34.px))
-            // Kids corner on the left line, Around the house ending on the right line (at least 64 px apart).
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(64.px, Alignment.End)) {
-                AppRow(
-                    label = "Kids corner",
-                    apps = SampleRows.kidsCorner,
-                    style = TileStyle.PILL,
-                    focus = kids,
-                    onOpen = { toast.show("Opening $it…") },
-                    onAdd = { toast.show("Adding apps comes in Phase 5") },
-                    bleedEnd = 32.px,
-                    modifier = Modifier.weight(1f),
-                    startsAtEdge = true,
-                )
-                AppRow(
-                    label = "Around the house",
-                    apps = SampleRows.aroundTheHouse,
-                    style = TileStyle.SMALL,
-                    focus = house,
-                    onOpen = { toast.show("Opening $it…") },
-                    onAdd = { toast.show("Adding apps comes in Phase 5") },
-                    bleedEnd = SafeArea.SIDES.px,
-                    endsAtEdge = true,
+            inputsList.forEach { entry ->
+                InputsEntryItem(
+                    entry = entry,
+                    onClick = {
+                        if (!entry.connected) {
+                            toast.show("${entry.name}: nothing is plugged in")
+                        } else {
+                            inputsPanel = false
+                            runCatching { inputsRequester.requestFocus() }
+                            open(entry)
+                        }
+                    },
+                    onHold = {
+                        inputsPanel = false
+                        if (layout?.isOnHome(entry.key) == true) {
+                            toast.show("${entry.name} is already on Home")
+                            runCatching { inputsRequester.requestFocus() }
+                        } else {
+                            edit { it.add(RowId.HOUSE, entry.key) }
+                            focusTarget = RowId.HOUSE to entry.key
+                            toast.show("${entry.name} added to Around the house")
+                        }
+                    },
+                    modifier = Modifier.firstFocus(if (entry == focusInput) firstItem else null),
                 )
             }
+            InputsFooter()
         }
 
         CozyPanel(
@@ -123,6 +330,7 @@ fun HomeScreen(accentIndex: Int, onAccentChange: (Int) -> Unit) {
                 accentPanel = false
                 settingsRequester.requestFocus()
             },
+            firstFocus = firstSwatch,
         ) {
             Row(
                 modifier = Modifier.padding(start = 12.px, end = 12.px, top = 6.px, bottom = 10.px),
@@ -149,5 +357,86 @@ fun HomeScreen(accentIndex: Int, onAccentChange: (Int) -> Unit) {
         }
 
         CozyToast(toast)
+    }
+}
+
+/**
+ * The popover's arrow sits under the Inputs button: its centre is 132 px from the panel's right edge
+ * (Settings 76 + gap 18 + half of Inputs 38), so the 22 px arrow starts 121 px in.
+ */
+private const val INPUTS_POINTER_FROM_END = 121
+
+private sealed interface MenuAction {
+    data object Left : MenuAction
+    data object Right : MenuAction
+    data class MoveTo(val to: RowId) : MenuAction
+    data object Remove : MenuAction
+}
+
+/** The hi-fi tile menu, under the tile (above if no room): Move left/right, Move to <row>, Remove. */
+@Composable
+private fun androidx.compose.foundation.layout.BoxScope.TileMenu(
+    target: MenuTarget?,
+    tilesOf: (RowId) -> List<CatalogEntry>,
+    firstItem: FocusRequester,
+    onDismiss: (MenuTarget) -> Unit,
+    onAction: (MenuTarget, MenuAction) -> Unit,
+) {
+    CozyPanel(
+        visible = target != null,
+        title = target?.tile?.name.orEmpty(),
+        onDismiss = { target?.let(onDismiss) },
+        placement = target?.let { PanelPlacement.Under(it.anchor) } ?: PanelPlacement.Center,
+        firstFocus = firstItem,
+    ) {
+        val t = target ?: return@CozyPanel
+        val shown = tilesOf(t.row).map { it.key }
+        val i = shown.indexOf(t.tile.key)
+        val items = buildList {
+            if (i > 0) add(Triple(CozyIcons.Left, "Move left", MenuAction.Left))
+            if (i in 0 until shown.lastIndex) add(Triple(CozyIcons.Right, "Move right", MenuAction.Right))
+            RowId.entries.filter { it != t.row }.forEach { add(Triple(CozyIcons.Rows, "Move to ${it.label}", MenuAction.MoveTo(it))) }
+            add(Triple(CozyIcons.Trash, "Remove from home", MenuAction.Remove))
+        }
+        items.forEachIndexed { n, (icon, label, action) ->
+            MenuItem(
+                icon = icon,
+                label = label,
+                onClick = { onAction(t, action) },
+                modifier = Modifier.firstFocus(if (n == 0) firstItem else null),
+                danger = action == MenuAction.Remove,
+            )
+        }
+    }
+}
+
+/** Banners and icons for what's on Home, loaded before the rows first show (no pop-in). */
+private suspend fun prefetch(images: TileImages, layout: HomeLayout, snapshot: CatalogSnapshot) {
+    RowId.entries.forEach { row ->
+        layout.visible(row) { snapshot.has(it) }.forEach { key ->
+            val pkg = TileKey.packageOf(key) ?: return@forEach
+            if (row == RowId.WATCH) images.load(TileImages.bannerId(pkg))
+            images.load(TileImages.iconId(pkg))
+        }
+    }
+}
+
+/** Calls [onChange] when an app is installed, removed or updated, while Home is on screen. */
+@Composable
+private fun PackageChanges(onChange: () -> Unit) {
+    val context = LocalContext.current
+    val latest by androidx.compose.runtime.rememberUpdatedState(onChange)
+    DisposableEffect(context) {
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(c: Context, intent: Intent) = latest()
+        }
+        val filter = IntentFilter().apply {
+            addAction(Intent.ACTION_PACKAGE_ADDED)
+            addAction(Intent.ACTION_PACKAGE_REMOVED)
+            addAction(Intent.ACTION_PACKAGE_CHANGED)
+            addDataScheme("package")
+        }
+        ContextCompat.registerReceiver(context, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+        onDispose { context.unregisterReceiver(receiver) }
     }
 }

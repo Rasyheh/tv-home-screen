@@ -25,6 +25,13 @@ object CozyIcons {
     val Right = stroke("M9 18l6-6-6-6")
     val Rows = stroke("M4 7h16M4 12h16M4 17h10")
     val Trash = stroke("M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14")
+    // From the settings-inputs mock: game pad (PS5), antenna (Live TV), house (Home).
+    val Pad = stroke(
+        "M6 9h12a4 4 0 0 1 3.8 5.3l-1 3a2.5 2.5 0 0 1-4.3.7L15 16H9l-1.5 2a2.5 2.5 0 0 1-4.3-.7l-1-3A4 4 0 0 1 6 9z",
+        "M7 12v2M6 13h2M16 12h.01M18 14h.01",
+    )
+    val Antenna = stroke("M12 12v9M8 21h8", "M5 3l7 9 7-9")
+    val Home = stroke("M3 11l9-7 9 7", "M5 10v10h14V10")
     val App = stroke("M8 4h8a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4V8a4 4 0 0 1 4-4z")
 
     private fun builder() = ImageVector.Builder(
