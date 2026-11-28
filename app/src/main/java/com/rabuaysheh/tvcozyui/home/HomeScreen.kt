@@ -24,6 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -122,6 +123,8 @@ fun HomeScreen(settings: CozySettings, store: SettingsStore, homePresses: Int = 
     // Leaving Home (an app, an input) closes Settings, so coming back lands on the home screen.
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { settingsOpen = false }
     var inputsPanel by remember { mutableStateOf(false) }
+    var allApps by remember { mutableStateOf(false) }
+    val allAppsRequester = remember { FocusRequester() }
     var menu by remember { mutableStateOf<MenuTarget?>(null) }
     var pickerRow by remember { mutableStateOf<RowId?>(null) }
     var focusTarget by remember { mutableStateOf<Pair<RowId, String>?>(null) }
@@ -162,6 +165,7 @@ fun HomeScreen(settings: CozySettings, store: SettingsStore, homePresses: Int = 
         if (homePresses == 0 || !ready) return@LaunchedEffect
         settingsOpen = false
         inputsPanel = false
+        allApps = false
         menu = null
         pickerRow = null
         focusTarget = RowId.WATCH to (tiles(RowId.WATCH).firstOrNull()?.key ?: ADD_KEY)
@@ -177,6 +181,8 @@ fun HomeScreen(settings: CozySettings, store: SettingsStore, homePresses: Int = 
                 time = now.toLocalTime(),
                 slots = slots,
                 onInputs = { inputsPanel = true },
+                onAllApps = { allApps = true },
+                allAppsRequester = allAppsRequester,
                 onSettings = { settingsOpen = true },
                 settingsRequester = settingsRequester,
                 inputsRequester = inputsRequester,
@@ -357,6 +363,31 @@ fun HomeScreen(settings: CozySettings, store: SettingsStore, homePresses: Int = 
             }
             InputsFooter()
         }
+
+        // v2 All apps page; its banner cache lives only while it's open.
+        val pageImages = remember(allApps) { TileImages(catalog) }
+        AllAppsPage(
+            visible = allApps,
+            apps = snapshot?.apps.orEmpty(),
+            images = pageImages,
+            rowOf = { key -> layout?.let { l -> RowId.entries.firstOrNull { key in l.row(it) } } },
+            onOpen = ::open,
+            onAddTo = { entry, row ->
+                edit { it.add(row, entry.key) }
+                toast.show("${entry.name} added to ${row.label}")
+            },
+            onMoveTo = { entry, from, to ->
+                edit { it.moveTo(from, entry.key, to) }
+                toast.show("${entry.name} moved to ${to.label}")
+            },
+            onClose = {
+                allApps = false
+                scope.launch {
+                    withFrameNanos { }
+                    runCatching { allAppsRequester.requestFocus() }
+                }
+            },
+        )
 
         val accentNames = CozyColors.AccentNames
         SettingsSheet(

@@ -219,7 +219,7 @@ fun AppRow(
  * for the ring and growth) and [trail] px from its end, instead of just barely inside the row.
  */
 @OptIn(ExperimentalFoundationApi::class)
-private class SafeLineBringIntoView(private val lead: Float, private val trail: Float) : BringIntoViewSpec {
+internal class SafeLineBringIntoView(private val lead: Float, private val trail: Float) : BringIntoViewSpec {
     override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float {
         val start = offset - lead
         val end = offset + size - (containerSize - trail)
@@ -302,6 +302,7 @@ fun AppTile(
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
     onHold: () -> Unit,
+    tag: String? = null,
 ) {
     val interaction = rememberInteraction()
     val shape = tileShape(style)
@@ -320,6 +321,7 @@ fun AppTile(
     if (banner != null) {
         Box(tileModifier) {
             Image(banner, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().clip(shape))
+            if (tag != null) TileTag(tag, Modifier.align(Alignment.TopEnd))
         }
         return
     }
@@ -327,12 +329,15 @@ fun AppTile(
         Badge(tile, pkg, images, size, badgeShape, badgeFill, letterSize)
     }
     when (style) {
-        TileStyle.BIG -> Column(
-            modifier = tileModifier.padding(horizontal = 24.px, vertical = 22.px),
-            verticalArrangement = Arrangement.SpaceBetween,
-        ) {
-            badge(54.px, RoundedCornerShape(16.px), CozyColors.MonoBg, 26)
-            TileName(tile.name, style)
+        TileStyle.BIG -> Box(tileModifier) {
+            Column(
+                modifier = Modifier.fillMaxSize().padding(horizontal = 24.px, vertical = 22.px),
+                verticalArrangement = Arrangement.SpaceBetween,
+            ) {
+                badge(54.px, RoundedCornerShape(16.px), CozyColors.MonoBg, 26)
+                TileName(tile.name, style)
+            }
+            if (tag != null) TileTag(tag, Modifier.align(Alignment.TopEnd))
         }
         TileStyle.PILL -> Row(
             modifier = tileModifier.padding(horizontal = 28.px),
@@ -350,6 +355,19 @@ fun AppTile(
             badge(46.px, RoundedCornerShape(14.px), CozyColors.Surface2, 20)
             TileName(tile.name, style, Modifier.weight(1f, fill = false).padding(start = 14.px))
         }
+    }
+}
+
+/** The small "On Home" tag in a big tile's top-right corner (All apps page). */
+@Composable
+private fun TileTag(text: String, modifier: Modifier) {
+    Box(
+        modifier
+            .padding(top = 22.px, end = 22.px)
+            .background(CozyColors.Panel.copy(alpha = 0.8f), RoundedCornerShape(50))
+            .padding(horizontal = 12.px, vertical = 5.px),
+    ) {
+        Text(text, fontFamily = Nunito, fontWeight = FontWeight.ExtraBold, fontSize = 16.tx, color = CozyColors.Text)
     }
 }
 

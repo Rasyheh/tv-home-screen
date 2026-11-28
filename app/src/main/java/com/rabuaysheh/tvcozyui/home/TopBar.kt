@@ -22,6 +22,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.runtime.remember
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
@@ -54,7 +55,7 @@ import java.time.LocalTime
 
 private const val TABULAR = "tnum"
 
-/** Top bar, 96 px tall: greeting · prayer strip · clock + Inputs and Settings. */
+/** Top bar, 96 px tall: greeting · prayer strip · clock + All apps, Inputs and Settings. */
 @Composable
 fun TopBar(
     time: LocalTime,
@@ -63,6 +64,8 @@ fun TopBar(
     onSettings: () -> Unit,
     settingsRequester: FocusRequester,
     inputsRequester: FocusRequester,
+    onAllApps: () -> Unit = {},
+    allAppsRequester: FocusRequester = remember { FocusRequester() },
 ) {
     Row(
         modifier = Modifier.fillMaxWidth().height(96.px),
@@ -74,6 +77,9 @@ fun TopBar(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Clock(time)
             Spacer(Modifier.width((14 + 18).px))
+            // v2: All apps, just left of Inputs.
+            RoundButton(CozyIcons.AllApps, "All apps", onAllApps, Modifier.focusRequester(allAppsRequester))
+            Spacer(Modifier.width(18.px))
             RoundButton(CozyIcons.Tv, "TV inputs", onInputs, Modifier.focusRequester(inputsRequester))
             Spacer(Modifier.width(18.px))
             // Settings sits on the right safe-area line, so it grows leftwards.
