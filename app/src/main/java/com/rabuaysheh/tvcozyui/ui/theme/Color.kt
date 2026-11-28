@@ -15,6 +15,8 @@ object CozyColors {
     val TextFaint = Color(0xFFA08C78)
     val AccentInk = Color(0xFF231B16)
     val Danger = Color(0xFFF0A08C)
+    /** `--ok` in the settings mock: the "connected" dot. */
+    val Ok = Color(0xFF9CC5A1)
 
     /** Scrim behind menus: rgba(10,7,5,.55). */
     val Scrim = Color(0x8C0A0705)

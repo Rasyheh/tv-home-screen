@@ -1,8 +1,12 @@
 package com.rabuaysheh.tvcozyui.home
 
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -12,6 +16,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -21,60 +27,126 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.tv.material3.Text
+import com.rabuaysheh.tvcozyui.photos.Photo
+import com.rabuaysheh.tvcozyui.photos.PhotoCaption
+import com.rabuaysheh.tvcozyui.photos.PhotoSlideshowState
+import com.rabuaysheh.tvcozyui.photos.PhotoSource
+import com.rabuaysheh.tvcozyui.photos.Slideshow
 import com.rabuaysheh.tvcozyui.ui.theme.CozyColors
 import com.rabuaysheh.tvcozyui.ui.theme.LocalAccent
 import com.rabuaysheh.tvcozyui.ui.theme.Nunito
+import com.rabuaysheh.tvcozyui.ui.theme.Tajawal
 import com.rabuaysheh.tvcozyui.ui.theme.px
 import com.rabuaysheh.tvcozyui.ui.theme.tx
 import kotlin.math.max
 
+/** What the frame shows: a decoded photo, or the night scene with a hint. */
+private sealed interface FrameContent {
+    data class Picture(val photo: Photo) : FrameContent
+    data class Scene(val subtitle: String) : FrameContent
+}
+
 /**
- * "Family moments": full-width frame, 340 px tall, radius 28. Phase 4 shows the hi-fi's night-scene
- * placeholder, still (no Ken Burns). Phase 7 puts the USB photos in the same frame.
+ * "Family moments": full-width frame, 340 px tall, radius 28. Shows the USB photos one at a time with
+ * a 1 s crossfade (no zoom, no drift); with no drive or no photos, the hi-fi's still night scene.
+ * Not focusable, so it never moves the D-pad order or leaves the safe area.
  */
 @Composable
-fun PhotoFrame(
-    title: String = "Your family photos go here",
-    subtitle: String = "Slideshow from the photos folder · changes every 10 minutes",
-    pages: Int = 4,
-    page: Int = 0,
-) {
+fun PhotoFrame(slideshow: PhotoSlideshowState) {
     val shape = RoundedCornerShape(28.px)
+    val photo = slideshow.photo
+    val content: FrameContent = if (photo != null) {
+        FrameContent.Picture(photo)
+    } else {
+        FrameContent.Scene(placeholderSubtitle(slideshow.source, slideshow.unreadable))
+    }
+    val (pages, page) = if (photo != null) slideshow.dots else PLACEHOLDER_DOTS
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .height(340.px)
             .clip(shape)
             .background(CozyColors.PhotoBg)
-            .nightScene()
-            .background(Shade),
+            .onSizeChanged { slideshow.frameSize = it },
     ) {
-        Column(
-            modifier = Modifier.align(Alignment.BottomStart).padding(start = 44.px, bottom = 36.px),
-            verticalArrangement = Arrangement.spacedBy(6.px),
-        ) {
-            Text(
-                text = "FAMILY MOMENTS",
-                fontFamily = Nunito,
-                fontWeight = FontWeight.ExtraBold,
-                fontSize = 18.tx,
-                letterSpacing = 2.5.tx,
-                color = LocalAccent.current,
-            )
-            Text(
-                text = title,
-                fontFamily = Nunito,
-                fontWeight = FontWeight.Black,
-                fontSize = 40.tx,
-                letterSpacing = (-0.4).tx,
-                color = CozyColors.Text,
-            )
+        Crossfade(targetState = content, animationSpec = tween(CROSSFADE_MS), label = "photo") { c ->
+            Box(Modifier.fillMaxSize()) {
+                when (c) {
+                    is FrameContent.Picture -> Image(
+                        bitmap = remember(c.photo) { c.photo.bitmap.asImageBitmap() },
+                        contentDescription = null,
+                        contentScale = ContentScale.FillBounds,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                    is FrameContent.Scene -> Box(Modifier.fillMaxSize().nightScene())
+                }
+                Box(Modifier.fillMaxSize().background(Shade))
+                when (c) {
+                    is FrameContent.Picture -> Caption(
+                        title = PhotoCaption.title(c.photo.name),
+                        subtitle = PhotoCaption.date(c.photo.taken),
+                    )
+                    is FrameContent.Scene -> Caption(title = PLACEHOLDER_TITLE, subtitle = c.subtitle)
+                }
+            }
+        }
+        PageDots(pages, page, Modifier.align(Alignment.BottomEnd).padding(end = 40.px, bottom = 40.px))
+    }
+}
+
+@Composable
+private fun BoxScope.Caption(title: String?, subtitle: String?) {
+    Column(
+        modifier = Modifier.align(Alignment.BottomStart).padding(start = 44.px, bottom = 36.px),
+        verticalArrangement = Arrangement.spacedBy(6.px),
+    ) {
+        Text(
+            text = "FAMILY MOMENTS",
+            fontFamily = Nunito,
+            fontWeight = FontWeight.ExtraBold,
+            fontSize = 18.tx,
+            letterSpacing = 2.5.tx,
+            color = LocalAccent.current,
+        )
+        if (title != null) {
+            if (PhotoCaption.isArabic(title)) {
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                    Text(
+                        text = title,
+                        fontFamily = Tajawal,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 40.tx,
+                        color = CozyColors.Text,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            } else {
+                Text(
+                    text = title,
+                    fontFamily = Nunito,
+                    fontWeight = FontWeight.Black,
+                    fontSize = 40.tx,
+                    letterSpacing = (-0.4).tx,
+                    color = CozyColors.Text,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        if (subtitle != null) {
             Text(
                 text = subtitle,
                 fontFamily = Nunito,
@@ -83,8 +155,20 @@ fun PhotoFrame(
                 color = CozyColors.TextMuted,
             )
         }
-        PageDots(pages, page, Modifier.align(Alignment.BottomEnd).padding(end = 40.px, bottom = 40.px))
     }
+}
+
+private const val CROSSFADE_MS = 1000
+private const val PLACEHOLDER_TITLE = "Your family photos go here"
+private val PLACEHOLDER_DOTS = 4 to 0
+
+/** The hint under the night scene: what to do to get photos on screen. */
+private fun placeholderSubtitle(source: PhotoSource?, unreadable: Boolean): String = when {
+    unreadable -> "Couldn't open the photos in CozyPhotos"
+    source is PhotoSource.NoDrive -> "Plug in the photos USB"
+    source is PhotoSource.Empty -> "Add photos to CozyPhotos"
+    source is PhotoSource.NoPermission -> "Photo access is off for Cozy Home"
+    else -> "Slideshow from the photos folder · changes every ${Slideshow.INTERVAL_MINUTES} minutes"
 }
 
 @Composable
