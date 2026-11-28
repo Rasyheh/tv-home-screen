@@ -7,6 +7,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.text.style.TextMotion
+import androidx.tv.material3.LocalTextStyle
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.darkColorScheme
 
@@ -32,7 +35,17 @@ fun CozyTheme(accent: Color = CozyColors.AccentAmber, content: @Composable () ->
                 onSurface = CozyColors.Text,
                 border = accent,
             ),
-            content = content,
-        )
+        ) {
+            // TextMotion.Animated = sub-pixel glyph positions, so small text keeps the browser's widths
+            // (at 0.5 dp per hi-fi px, whole-pixel advances made 20 px text ~8% too wide).
+            // Line heights are applied whole, centred, like CSS.
+            CompositionLocalProvider(
+                LocalTextStyle provides LocalTextStyle.current.copy(
+                    textMotion = TextMotion.Animated,
+                    lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
+                ),
+                content = content,
+            )
+        }
     }
 }

@@ -13,7 +13,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -93,7 +95,7 @@ fun AppRow(
         val bleedStart = 40.px
         LazyRow(
             modifier = Modifier.bleedHorizontally(bleedStart, bleedEnd),
-            contentPadding = PaddingValues(start = bleedStart, end = bleedEnd),
+            contentPadding = PaddingValues(start = bleedStart, end = minOf(bleedEnd, 24.px)),
             horizontalArrangement = Arrangement.spacedBy(28.px),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -157,7 +159,7 @@ fun AppTile(name: String, style: TileStyle, modifier: Modifier = Modifier, onCli
         }
         TileStyle.PILL -> Row(
             modifier = tile.padding(horizontal = 28.px),
-            horizontalArrangement = Arrangement.spacedBy(18.px),
+            horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Monogram(name, size = 54.px, radius = RoundedCornerShape(50), fill = Color.Black.copy(alpha = 0.22f), textSize = 26)
@@ -165,7 +167,7 @@ fun AppTile(name: String, style: TileStyle, modifier: Modifier = Modifier, onCli
         }
         TileStyle.SMALL -> Row(
             modifier = tile.padding(horizontal = 22.px),
-            horizontalArrangement = Arrangement.spacedBy(14.px),
+            horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Monogram(name, size = 46.px, radius = RoundedCornerShape(14.px), fill = CozyColors.Surface2, textSize = 20)
@@ -205,13 +207,15 @@ private fun TileName(name: String, style: TileStyle) {
 @Composable
 fun AddTile(style: TileStyle, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val interaction = rememberInteraction()
+    val focused by interaction.collectIsFocusedAsState()
     val shape = tileShape(style)
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
             .size(style.addWidth.px, style.height.px)
             .cozyFocus(interaction, shape)
-            .border(3.px, CozyColors.Line, shape)
+            // The focus ring replaces the line ring, as in the hi-fi.
+            .then(if (focused) Modifier else Modifier.border(3.px, CozyColors.Line, shape))
             .semantics { contentDescription = "Add an app to this row" }
             .cozyClickable(interaction, onClick),
     ) {

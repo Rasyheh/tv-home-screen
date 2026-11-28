@@ -34,7 +34,8 @@ class MainActivity : ComponentActivity() {
         val today = LocalDate.now(Riyadh.ZONE)
         val ramadan = PrayerTimesCalculator().isRamadan(today)
         val probe = LocalDate.of(2027, 2, 8) // JDK: 1 Ramadan 1448
-        Log.i(
+        // Warn level on purpose: the TCL build dropped our Info line from logcat.
+        Log.w(
             "CozyHome",
             "Hijri check: today=$today hijri=${HijrahDate.from(today)} ramadan=$ramadan " +
                 "probe=$probe hijri=${HijrahDate.from(probe)}",

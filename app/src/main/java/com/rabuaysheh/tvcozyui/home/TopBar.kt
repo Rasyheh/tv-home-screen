@@ -131,6 +131,7 @@ private fun PrayerStripRow(slots: List<PrayerSlot>) {
                         fontFamily = Tajawal,
                         fontWeight = if (next) FontWeight.Bold else FontWeight.Medium,
                         fontSize = 21.tx,
+                        lineHeight = (if (next) 31 else 29).tx,
                         color = if (next) accent else CozyColors.TextMuted,
                     )
                     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
@@ -139,6 +140,7 @@ private fun PrayerStripRow(slots: List<PrayerSlot>) {
                             fontFamily = Tajawal,
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 26.tx,
+                            lineHeight = 39.tx,
                             color = CozyColors.Text,
                             style = androidx.tv.material3.LocalTextStyle.current.copy(fontFeatureSettings = TABULAR),
                         )
@@ -150,6 +152,7 @@ private fun PrayerStripRow(slots: List<PrayerSlot>) {
                             fontFamily = Tajawal,
                             fontWeight = FontWeight.Bold,
                             fontSize = 17.tx,
+                            lineHeight = 25.tx,
                             color = accent,
                         )
                     }
