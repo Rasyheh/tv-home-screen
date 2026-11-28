@@ -1,31 +1,41 @@
 package com.rabuaysheh.tvcozyui.photos
 
 /**
- * Where the photo goes in the 1728×340 family frame, and how big it's decoded. Pure, unit-tested.
- * All layout numbers are hi-fi px, measured from the frame's left edge.
+ * v2 family frame: two cards, 1133 (photo) + 28 gap + 567 (house) = the 1728 px safe width, 340 tall.
+ * The photo hugs the photo card's left edge, whole and never cropped, at most 760 px wide; the caption
+ * starts 40 px after the photo's right edge. Pure, unit-tested. All numbers are hi-fi px.
  */
 object FrameMath {
     const val FRAME_W = 1728
     const val FRAME_H = 340
+    const val GAP = 28
+    const val PHOTO_CARD_W = 1133
+    const val HOUSE_CARD_W = FRAME_W - GAP - PHOTO_CARD_W // 567
+    const val RADIUS = 28
 
-    /** The caption starts 44 px in and may use up to 576 px (longer titles end in "…"). */
-    const val CAPTION_LEFT = 44
-    const val CAPTION_MAX_W = 576
+    /** The photo slot: full card height, at most 760 wide, so the caption always keeps ~290 px. */
+    const val PHOTO_MAX_W = 760
+    const val PHOTO_H = FRAME_H
 
-    /** Five dots at most: 28 + 4×10 wide, 10 px gaps, 40 px from the right. */
-    const val DOTS_RIGHT = 40
-    const val DOTS_MAX_W = 28 + 4 * 10 + 4 * 10
+    /** With no photos: a 4:3 empty slot holds the hint. */
+    const val EMPTY_W = 453
 
-    /** The photo box: 16:9 at full frame height, centred between the caption and the dots. */
-    const val BOX_H = FRAME_H
-    const val BOX_W = 604 // 340 × 16/9, rounded
-    const val BOX_RADIUS = 20
+    const val CAPTION_GAP = 40
+    const val CAPTION_RIGHT = 40
+    const val CAPTION_BOTTOM = 44
 
-    val BOX_LEFT: Int get() {
-        val captionEnd = CAPTION_LEFT + CAPTION_MAX_W
-        val dotsStart = FRAME_W - DOTS_RIGHT - DOTS_MAX_W
-        return (captionEnd + dotsStart) / 2 - BOX_W / 2
-    }
+    /** Page dots sit in the top-right corner, so a long title never runs into them. */
+    const val DOTS_RIGHT = 36
+    const val DOTS_TOP = 36
+
+    /** The photo's size in the slot: fits in 760×340 whole; full height unless it's wider than 760:340. */
+    fun photoSize(w: Int, h: Int): Pair<Int, Int> = fit(w, h, PHOTO_MAX_W, PHOTO_H)
+
+    /** Where the caption starts for a photo (or empty slot) [slotW] wide. */
+    fun captionLeft(slotW: Int): Int = slotW.coerceIn(0, PHOTO_MAX_W) + CAPTION_GAP
+
+    /** How wide the caption may be after a [slotW] photo. */
+    fun captionWidth(slotW: Int): Int = PHOTO_CARD_W - captionLeft(slotW) - CAPTION_RIGHT
 
     /** The size an upright [w]×[h] photo takes inside a [boxW]×[boxH] box, whole and never cropped. */
     fun fit(w: Int, h: Int, boxW: Int, boxH: Int): Pair<Int, Int> {

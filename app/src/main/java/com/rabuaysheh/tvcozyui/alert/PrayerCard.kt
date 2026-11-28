@@ -1,5 +1,6 @@
 package com.rabuaysheh.tvcozyui.alert
 
+import com.rabuaysheh.tvcozyui.ui.components.subtleShadow
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -124,7 +125,7 @@ fun PrayerCard(state: PrayerCardState, onPlay: () -> Unit, onDismiss: () -> Unit
                     translationX = (1f - enter.value) * slide
                 }
                 .width(660.px)
-                .shadow(40.px, shape, clip = false, ambientColor = Color.Black, spotColor = Color.Black)
+                .subtleShadow(shape)
                 .outsideRing(shape, accent, RING.px)
                 .background(CozyColors.Panel, shape)
                 .padding(start = 34.px, end = 34.px, top = 32.px, bottom = 26.px)
@@ -191,13 +192,14 @@ fun PrayerCard(state: PrayerCardState, onPlay: () -> Unit, onDismiss: () -> Unit
                     maxLines = 1,
                 )
                 val radius = with(LocalDensity.current) { 3.px.toPx() }
+                val track = CozyColors.Surface2
                 Box(
                     Modifier
                         .weight(1f)
                         .height(5.px)
                         .drawBehind {
                             val r = CornerRadius(radius)
-                            drawRoundRect(CozyColors.Surface2, cornerRadius = r)
+                            drawRoundRect(track, cornerRadius = r)
                             drawRoundRect(accent, size = Size(size.width * left.value, size.height), cornerRadius = r)
                         },
                 )

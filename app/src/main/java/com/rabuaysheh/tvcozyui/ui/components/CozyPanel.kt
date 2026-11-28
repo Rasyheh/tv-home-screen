@@ -121,17 +121,19 @@ fun BoxScope.CozyPanel(
                     }
                     // Without a fixed width the panel is as wide as its widest line (hi-fi: min 360), not the screen.
                     .then(if (width != null) Modifier.width(width) else Modifier.widthIn(min = 360.px).width(IntrinsicSize.Max))
-                    .shadow(30.px, panelShape, clip = false, ambientColor = Color.Black, spotColor = Color.Black)
+                    .subtleShadow(panelShape)
                     .outsideRing(panelShape, CozyColors.Line, 2.px)
                     .then(
                         if (pointerInset != null) {
+                            val pointerLine = CozyColors.Line
+                            val pointerFill = CozyColors.Panel
                             Modifier.drawBehind {
                                 val side = pointerSize.toPx()
                                 val cx = size.width - pointerInset.toPx() - side / 2
                                 rotate(45f, pivot = Offset(cx, 0f)) {
                                     val topLeft = Offset(cx - side / 2, -side / 2)
-                                    drawRect(CozyColors.Line, topLeft - Offset(line2.toPx(), line2.toPx()), Size(side, side))
-                                    drawRect(CozyColors.Panel, topLeft, Size(side, side))
+                                    drawRect(pointerLine, topLeft - Offset(line2.toPx(), line2.toPx()), Size(side, side))
+                                    drawRect(pointerFill, topLeft, Size(side, side))
                                 }
                             }
                         } else {

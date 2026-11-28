@@ -22,6 +22,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.runtime.remember
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
@@ -39,6 +40,10 @@ import com.rabuaysheh.tvcozyui.ui.components.cozyClickable
 import com.rabuaysheh.tvcozyui.ui.components.cozyFocus
 import com.rabuaysheh.tvcozyui.ui.components.rememberInteraction
 import com.rabuaysheh.tvcozyui.ui.theme.CozyColors
+import com.rabuaysheh.tvcozyui.ui.theme.LocalPalette
+import com.rabuaysheh.tvcozyui.ui.components.glass
+import com.rabuaysheh.tvcozyui.prayer.Look
+import androidx.compose.ui.graphics.Color
 import com.rabuaysheh.tvcozyui.ui.theme.CozyIcons
 import com.rabuaysheh.tvcozyui.ui.theme.Focus
 import com.rabuaysheh.tvcozyui.ui.theme.LocalAccent
@@ -50,7 +55,7 @@ import java.time.LocalTime
 
 private const val TABULAR = "tnum"
 
-/** Top bar, 96 px tall: greeting · prayer strip · clock + Inputs and Settings. */
+/** Top bar, 96 px tall: greeting · prayer strip · clock + All apps, Inputs and Settings. */
 @Composable
 fun TopBar(
     time: LocalTime,
@@ -59,6 +64,8 @@ fun TopBar(
     onSettings: () -> Unit,
     settingsRequester: FocusRequester,
     inputsRequester: FocusRequester,
+    onAllApps: () -> Unit = {},
+    allAppsRequester: FocusRequester = remember { FocusRequester() },
 ) {
     Row(
         modifier = Modifier.fillMaxWidth().height(96.px),
@@ -70,6 +77,9 @@ fun TopBar(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Clock(time)
             Spacer(Modifier.width((14 + 18).px))
+            // v2: All apps, just left of Inputs.
+            RoundButton(CozyIcons.AllApps, "All apps", onAllApps, Modifier.focusRequester(allAppsRequester))
+            Spacer(Modifier.width(18.px))
             RoundButton(CozyIcons.Tv, "TV inputs", onInputs, Modifier.focusRequester(inputsRequester))
             Spacer(Modifier.width(18.px))
             // Settings sits on the right safe-area line, so it grows leftwards.
@@ -105,11 +115,18 @@ private fun Greeting(greeting: Greeting) {
 /** Five prayers laid out right to left (الفجر on the right), gap 38, bottoms aligned. */
 @Composable
 private fun PrayerStripRow(slots: List<PrayerSlot>) {
-    val accent = LocalAccent.current
+    // v2: the prayer colour is the look's own (gold at night, terracotta by day), not the focus accent.
+    val accent = CozyColors.Top
+    val pillFill = if (LocalPalette.current.look == Look.DAY) Color.White.copy(alpha = 0.75f) else Color.White.copy(alpha = 0.16f)
+    val stripShape = RoundedCornerShape(30.px)
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         Row(
             // The next-prayer pill is taller than the 96 px bar and overflows it, as in the hi-fi.
-            modifier = Modifier.wrapContentHeight(unbounded = true),
+            // v2 glass: the whole strip sits on its own see-through band (themes mock `.glass .prayers`).
+            modifier = Modifier
+                .wrapContentHeight(unbounded = true)
+                .glass(stripShape, fill = LocalPalette.current.strip, shadow = false)
+                .padding(horizontal = 26.px, vertical = 8.px),
             horizontalArrangement = Arrangement.spacedBy(38.px),
             verticalAlignment = Alignment.Bottom,
         ) {
@@ -124,7 +141,7 @@ private fun PrayerStripRow(slots: List<PrayerSlot>) {
                         .then(
                             if (next) {
                                 Modifier
-                                    .background(CozyColors.Surface, pillShape)
+                                    .glass(pillShape, fill = pillFill)
                                     .border(3.px, accent, pillShape)
                                     .padding(horizontal = 22.px, vertical = 10.px)
                             } else {
@@ -207,7 +224,7 @@ private fun RoundButton(
         modifier = modifier
             .size(76.px)
             .cozyFocus(interaction, CircleShape, scale = Focus.ROUND_BUTTON_SCALE, grow = grow)
-            .background(CozyColors.Surface, CircleShape)
+            .glass(CircleShape)
             .semantics { contentDescription = label }
             .cozyClickable(interaction, onClick),
     ) {

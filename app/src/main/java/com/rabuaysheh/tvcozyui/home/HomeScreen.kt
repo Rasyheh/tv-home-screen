@@ -24,6 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -44,7 +45,11 @@ import com.rabuaysheh.tvcozyui.data.SettingsStore
 import com.rabuaysheh.tvcozyui.photos.PhotoSlideshowState
 import com.rabuaysheh.tvcozyui.photos.PhotoSource
 import com.rabuaysheh.tvcozyui.photos.rememberPhotoSlideshow
+import com.rabuaysheh.tvcozyui.prayer.DayLook
+import com.rabuaysheh.tvcozyui.prayer.DayPrayers
+import com.rabuaysheh.tvcozyui.prayer.Look
 import com.rabuaysheh.tvcozyui.prayer.Prayer
+import kotlinx.coroutines.delay
 import com.rabuaysheh.tvcozyui.prayer.PrayerTimesCalculator
 import com.rabuaysheh.tvcozyui.rows.Catalog
 import com.rabuaysheh.tvcozyui.rows.CatalogEntry
@@ -53,11 +58,13 @@ import com.rabuaysheh.tvcozyui.rows.HomeLayout
 import com.rabuaysheh.tvcozyui.rows.RowId
 import com.rabuaysheh.tvcozyui.rows.TileImages
 import com.rabuaysheh.tvcozyui.rows.TileKey
-import com.rabuaysheh.tvcozyui.settings.AccentNames
+import com.rabuaysheh.tvcozyui.settings.LookNames
+import com.rabuaysheh.tvcozyui.prayer.LookSetting
 import com.rabuaysheh.tvcozyui.settings.PhotosStatus
 import com.rabuaysheh.tvcozyui.settings.SettingsActions
 import com.rabuaysheh.tvcozyui.settings.SettingsSheet
 import com.rabuaysheh.tvcozyui.ui.components.CozyPanel
+import com.rabuaysheh.tvcozyui.ui.components.GlassBackdrop
 import com.rabuaysheh.tvcozyui.ui.components.CozyToast
 import com.rabuaysheh.tvcozyui.ui.components.MenuItem
 import com.rabuaysheh.tvcozyui.ui.components.PanelGroupLabel
@@ -116,6 +123,8 @@ fun HomeScreen(settings: CozySettings, store: SettingsStore, homePresses: Int = 
     // Leaving Home (an app, an input) closes Settings, so coming back lands on the home screen.
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { settingsOpen = false }
     var inputsPanel by remember { mutableStateOf(false) }
+    var allApps by remember { mutableStateOf(false) }
+    val allAppsRequester = remember { FocusRequester() }
     var menu by remember { mutableStateOf<MenuTarget?>(null) }
     var pickerRow by remember { mutableStateOf<RowId?>(null) }
     var focusTarget by remember { mutableStateOf<Pair<RowId, String>?>(null) }
@@ -156,12 +165,15 @@ fun HomeScreen(settings: CozySettings, store: SettingsStore, homePresses: Int = 
         if (homePresses == 0 || !ready) return@LaunchedEffect
         settingsOpen = false
         inputsPanel = false
+        allApps = false
         menu = null
         pickerRow = null
         focusTarget = RowId.WATCH to (tiles(RowId.WATCH).firstOrNull()?.key ?: ADD_KEY)
     }
 
     Box(Modifier.fillMaxSize().background(CozyColors.Background)) {
+        // v2: the glowing glass backdrop (one cached image per look) behind everything.
+        GlassBackdrop()
         Column(
             Modifier.padding(start = SafeArea.SIDES.px, end = SafeArea.SIDES.px, top = SafeArea.TOP.px, bottom = SafeArea.BOTTOM.px),
         ) {
@@ -169,12 +181,17 @@ fun HomeScreen(settings: CozySettings, store: SettingsStore, homePresses: Int = 
                 time = now.toLocalTime(),
                 slots = slots,
                 onInputs = { inputsPanel = true },
+                onAllApps = { allApps = true },
+                allAppsRequester = allAppsRequester,
                 onSettings = { settingsOpen = true },
                 settingsRequester = settingsRequester,
                 inputsRequester = inputsRequester,
             )
             Spacer(Modifier.height(30.px))
-            PhotoFrame(slideshow)
+            // v2: the house card follows the prayer time (or the "Preview the day" pretend time).
+            val lookNow = rememberLookNow()
+            val mood = remember(lookNow) { moodAt(lookNow) }
+            PhotoFrame(slideshow, mood, DayLook.tag(mood, lookNow))
             Spacer(Modifier.height(34.px))
             if (ready) {
                 val kids = rowFocus.getValue(RowId.KIDS)
@@ -347,6 +364,32 @@ fun HomeScreen(settings: CozySettings, store: SettingsStore, homePresses: Int = 
             InputsFooter()
         }
 
+        // v2 All apps page; its banner cache lives only while it's open.
+        val pageImages = remember(allApps) { TileImages(catalog) }
+        AllAppsPage(
+            visible = allApps,
+            apps = snapshot?.apps.orEmpty(),
+            images = pageImages,
+            rowOf = { key -> layout?.let { l -> RowId.entries.firstOrNull { key in l.row(it) } } },
+            onOpen = ::open,
+            onAddTo = { entry, row ->
+                edit { it.add(row, entry.key) }
+                toast.show("${entry.name} added to ${row.label}")
+            },
+            onMoveTo = { entry, from, to ->
+                edit { it.moveTo(from, entry.key, to) }
+                toast.show("${entry.name} moved to ${to.label}")
+            },
+            onClose = {
+                allApps = false
+                scope.launch {
+                    withFrameNanos { }
+                    runCatching { allAppsRequester.requestFocus() }
+                }
+            },
+        )
+
+        val accentNames = CozyColors.AccentNames
         SettingsSheet(
             visible = settingsOpen,
             settings = settings,
@@ -354,9 +397,18 @@ fun HomeScreen(settings: CozySettings, store: SettingsStore, homePresses: Int = 
             version = remember { appVersion(context) },
             photos = photosStatus(slideshow),
             actions = object : SettingsActions {
+                override fun look(setting: LookSetting) {
+                    scope.launch { store.setLook(setting) }
+                    toast.show(LookNames.getValue(setting).substringBefore(" ·"))
+                }
+                override fun previewDay() {
+                    settingsOpen = false
+                    runCatching { settingsRequester.requestFocus() }
+                    scope.launch { runDayPreview(calculator, today) { toast.show(it) } }
+                }
                 override fun accent(index: Int) {
                     scope.launch { store.setAccent(index) }
-                    toast.show("${AccentNames[index]} accent")
+                    toast.show("${accentNames.getOrElse(index) { accentNames[0] }} accent")
                 }
                 override fun alert(prayer: Prayer, on: Boolean) {
                     scope.launch {
@@ -491,3 +543,24 @@ private fun photosStatus(s: PhotoSlideshowState): PhotosStatus = when (s.source)
 
 private fun appVersion(context: Context): String =
     runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull().orEmpty()
+
+/**
+ * "Preview the day": the house card and the day/night look step through the six moods, 2.5 s each,
+ * starting a minute after each one begins today. Only the pretend time changes; nothing is saved.
+ */
+private suspend fun runDayPreview(calculator: PrayerTimesCalculator, today: DayPrayers, say: (String) -> Unit) {
+    val steps = listOf(
+        today[Prayer.FAJR], today.sunrise, today[Prayer.DHUHR], today[Prayer.ASR], today[Prayer.MAGHRIB], today[Prayer.ISHA],
+    )
+    try {
+        for (start in steps) {
+            val t = start.plusMinutes(1)
+            DayPreview.fakeNow = t
+            val mood = DayLook.moodAt(calculator, t)
+            say("${mood.english} · ${if (DayLook.lookAt(calculator, t) == Look.DAY) "day" else "night"} colours")
+            delay(2_500)
+        }
+    } finally {
+        DayPreview.fakeNow = null
+    }
+}

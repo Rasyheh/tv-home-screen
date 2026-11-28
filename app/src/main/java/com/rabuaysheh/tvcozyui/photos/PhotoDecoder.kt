@@ -28,9 +28,10 @@ object PhotoDecoder {
             ExifInterface.ORIENTATION_ROTATE_270, ExifInterface.ORIENTATION_TRANSVERSE -> 270
             else -> 0
         }
+        // v2: the date the photo was taken (EXIF), else the file's own date, else none.
         val taken = PhotoCaption.parseExifDate(
             exif?.getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL) ?: exif?.getAttribute(ExifInterface.TAG_DATETIME),
-        )
+        ) ?: PhotoCaption.fileDate(file.lastModified())
 
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeFile(file.path, bounds)

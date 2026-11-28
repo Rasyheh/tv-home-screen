@@ -13,7 +13,17 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.gestures.BringIntoViewSpec
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.platform.LocalDensity
+import com.rabuaysheh.tvcozyui.ui.theme.Focus
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -50,6 +60,7 @@ import com.rabuaysheh.tvcozyui.rows.TileImages
 import com.rabuaysheh.tvcozyui.rows.TileKey
 import com.rabuaysheh.tvcozyui.rows.monogram
 import com.rabuaysheh.tvcozyui.ui.components.Grow
+import com.rabuaysheh.tvcozyui.ui.components.glass
 import com.rabuaysheh.tvcozyui.ui.components.cozyClickable
 import com.rabuaysheh.tvcozyui.ui.components.cozyFocus
 import com.rabuaysheh.tvcozyui.ui.components.cozyHoldable
@@ -100,6 +111,7 @@ class RowFocus {
  * [down] (if set) overrides where D-pad Down goes from a tile, given that tile's centre x.
  * [focusKey]: a tile that should take focus now (after a move, add or menu close); [onFocused] clears it.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun AppRow(
     label: String,
@@ -145,9 +157,31 @@ fun AppRow(
         BoxWithConstraints {
             val shrink = rowShrink(maxWidth, tiles.size, tileW, addW, gap)
             val contentEnd = minOf(bleedEnd, 24.px)
+            // v2 Kids corner fix: once a row has scrolled, tiles slid into the 40 px bleed strip would show
+            // past the left safe line. So a scrolled row is clipped at that line, and a newly focused tile
+            // is scrolled to land with its whole ring and 1.08 growth inside it.
+            val scrolled by remember(listState) {
+                derivedStateOf { listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0 }
+            }
+            val growRoom = tileW * ((Focus.SCALE - 1f) / 2f) + Focus.RING_PX.px + 4.px
+            val density = LocalDensity.current
+            val bringSpec = remember(density, bleedStart, contentEnd, growRoom) {
+                with(density) { SafeLineBringIntoView((bleedStart + growRoom).toPx(), (contentEnd + growRoom).toPx()) }
+            }
+            CompositionLocalProvider(LocalBringIntoViewSpec provides bringSpec) {
             LazyRow(
                 state = listState,
-                modifier = Modifier.bleedHorizontally(bleedStart, bleedEnd, contentEnd),
+                modifier = Modifier
+                    .bleedHorizontally(bleedStart, bleedEnd, contentEnd)
+                    .drawWithContent {
+                        if (scrolled) {
+                            clipRect(left = bleedStart.toPx(), top = -size.height, right = size.width * 3f, bottom = size.height * 2f) {
+                                this@drawWithContent.drawContent()
+                            }
+                        } else {
+                            drawContent()
+                        }
+                    },
                 contentPadding = PaddingValues(start = bleedStart, end = contentEnd),
                 horizontalArrangement = Arrangement.spacedBy(gap),
                 verticalAlignment = Alignment.CenterVertically,
@@ -175,6 +209,24 @@ fun AppRow(
                     AddTile(style, addW * shrink, grow, Modifier.rowSlot(focus, ADD_KEY, down), onAdd)
                 }
             }
+            }
+        }
+    }
+}
+
+/**
+ * Scrolls a focused tile so it sits at least [lead] px from the row's start (the bleed strip plus room
+ * for the ring and growth) and [trail] px from its end, instead of just barely inside the row.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+internal class SafeLineBringIntoView(private val lead: Float, private val trail: Float) : BringIntoViewSpec {
+    override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float {
+        val start = offset - lead
+        val end = offset + size - (containerSize - trail)
+        return when {
+            start < 0f -> start
+            end > 0f -> minOf(end, start)
+            else -> 0f
         }
     }
 }
@@ -250,6 +302,7 @@ fun AppTile(
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
     onHold: () -> Unit,
+    tag: String? = null,
 ) {
     val interaction = rememberInteraction()
     val shape = tileShape(style)
@@ -259,7 +312,8 @@ fun AppTile(
     val base = modifier
         .size(width, style.height.px)
         .cozyFocus(interaction, shape, grow = grow)
-    val tileModifier = (if (banner != null) base.background(CozyColors.Surface, shape) else base.background(fill, shape))
+    // v2 glass: see-through tint (or surface) with a light edge and a soft resting shadow; banners sit on top.
+    val tileModifier = (if (banner != null) base.glass(shape) else base.glass(shape, fill))
         .semantics { contentDescription = tile.name }
         .cozyHoldable(onClick = onClick, onHold = onHold)
         .cozyClickable(interaction, onClick)
@@ -267,6 +321,7 @@ fun AppTile(
     if (banner != null) {
         Box(tileModifier) {
             Image(banner, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().clip(shape))
+            if (tag != null) TileTag(tag, Modifier.align(Alignment.TopEnd))
         }
         return
     }
@@ -274,19 +329,22 @@ fun AppTile(
         Badge(tile, pkg, images, size, badgeShape, badgeFill, letterSize)
     }
     when (style) {
-        TileStyle.BIG -> Column(
-            modifier = tileModifier.padding(horizontal = 24.px, vertical = 22.px),
-            verticalArrangement = Arrangement.SpaceBetween,
-        ) {
-            badge(54.px, RoundedCornerShape(16.px), Color.Black.copy(alpha = 0.22f), 26)
-            TileName(tile.name, style)
+        TileStyle.BIG -> Box(tileModifier) {
+            Column(
+                modifier = Modifier.fillMaxSize().padding(horizontal = 24.px, vertical = 22.px),
+                verticalArrangement = Arrangement.SpaceBetween,
+            ) {
+                badge(54.px, RoundedCornerShape(16.px), CozyColors.MonoBg, 26)
+                TileName(tile.name, style)
+            }
+            if (tag != null) TileTag(tag, Modifier.align(Alignment.TopEnd))
         }
         TileStyle.PILL -> Row(
             modifier = tileModifier.padding(horizontal = 28.px),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            badge(54.px, RoundedCornerShape(50), Color.Black.copy(alpha = 0.22f), 26)
+            badge(54.px, RoundedCornerShape(50), CozyColors.MonoBg, 26)
             TileName(tile.name, style, Modifier.weight(1f, fill = false).padding(start = 18.px))
         }
         TileStyle.SMALL -> Row(
@@ -297,6 +355,19 @@ fun AppTile(
             badge(46.px, RoundedCornerShape(14.px), CozyColors.Surface2, 20)
             TileName(tile.name, style, Modifier.weight(1f, fill = false).padding(start = 14.px))
         }
+    }
+}
+
+/** The small "On Home" tag in a big tile's top-right corner (All apps page). */
+@Composable
+private fun TileTag(text: String, modifier: Modifier) {
+    Box(
+        modifier
+            .padding(top = 22.px, end = 22.px)
+            .background(CozyColors.Panel.copy(alpha = 0.8f), RoundedCornerShape(50))
+            .padding(horizontal = 12.px, vertical = 5.px),
+    ) {
+        Text(text, fontFamily = Nunito, fontWeight = FontWeight.ExtraBold, fontSize = 16.tx, color = CozyColors.Text)
     }
 }
 
@@ -312,6 +383,7 @@ private val CONSOLE = Regex("""\b(PS\s?\d|PlayStation|Xbox|Switch|Nintendo)\b"""
 @Composable
 private fun Badge(tile: CatalogEntry, pkg: String?, images: TileImages, size: Dp, shape: Shape, fill: Color, letterSize: Int) {
     val icon = rememberTileImage(images, pkg?.let { TileImages.iconId(it) })
+    val ink = if (tile.isInput || fill == CozyColors.Surface2) CozyColors.Text else CozyColors.TileText
     Box(Modifier.size(size).clip(shape).background(fill, shape), contentAlignment = Alignment.Center) {
         when {
             icon != null -> Image(icon, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
@@ -319,14 +391,14 @@ private fun Badge(tile: CatalogEntry, pkg: String?, images: TileImages, size: Dp
                 inputIcon(tile),
                 contentDescription = null,
                 modifier = Modifier.size(size * 0.5f),
-                colorFilter = ColorFilter.tint(CozyColors.Text),
+                colorFilter = ColorFilter.tint(ink),
             )
             else -> Text(
                 text = monogram(tile.name),
                 fontFamily = Nunito,
                 fontWeight = FontWeight.Black,
                 fontSize = letterSize.tx,
-                color = CozyColors.Text,
+                color = ink,
             )
         }
     }
@@ -341,7 +413,7 @@ private fun TileName(name: String, style: TileStyle, modifier: Modifier = Modifi
         fontWeight = if (style == TileStyle.SMALL) FontWeight.ExtraBold else FontWeight.Black,
         fontSize = style.nameSize.tx,
         letterSpacing = if (style == TileStyle.SMALL) 0.tx else (-0.2).tx,
-        color = CozyColors.Text,
+        color = if (style == TileStyle.SMALL) CozyColors.Text else CozyColors.TileText,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
     )

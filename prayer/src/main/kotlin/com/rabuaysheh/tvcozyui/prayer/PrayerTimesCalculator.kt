@@ -71,6 +71,7 @@ class PrayerTimesCalculator(
                 PrayerTime(Prayer.MAGHRIB, maghrib),
                 PrayerTime(Prayer.ISHA, maghrib.plusMinutes(ishaMinutes.toLong())),
             ),
+            sunrise = at(solar.sunrise),
         )
     }
 
