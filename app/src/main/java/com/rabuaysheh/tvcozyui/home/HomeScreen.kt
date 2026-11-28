@@ -248,7 +248,8 @@ fun HomeScreen(accentIndex: Int, onAccentChange: (Int) -> Unit) {
                 if (pickRow != null) focusTarget = pickRow to ADD_KEY
             },
             firstFocus = firstItem,
-            maxHeight = 860.px,
+            // Hi-fi: the whole picker is at most 860 px tall; ~90 of that is padding and title.
+            maxHeight = 770.px,
         ) {
             if (pickRow != null && pickL != null && pickS != null) {
                 val apps = pickS.apps.filter { !pickL.isOnHome(it.key) }

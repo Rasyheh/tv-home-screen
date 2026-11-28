@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -118,7 +119,8 @@ fun BoxScope.CozyPanel(
                         scaleY = s
                         translationY = (1f - progress.value) * rise
                     }
-                    .then(if (width != null) Modifier.width(width) else Modifier.widthIn(min = 360.px))
+                    // Without a fixed width the panel is as wide as its widest line (hi-fi: min 360), not the screen.
+                    .then(if (width != null) Modifier.width(width) else Modifier.widthIn(min = 360.px).width(IntrinsicSize.Max))
                     .shadow(30.px, panelShape, clip = false, ambientColor = Color.Black, spotColor = Color.Black)
                     .outsideRing(panelShape, CozyColors.Line, 2.px)
                     .then(
