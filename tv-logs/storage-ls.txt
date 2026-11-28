@@ -1,0 +1,5 @@
+total 8
+drwx--x---  4 shell    everybody   80 2026-11-13 12:15 .
+drwxr-xr-x 32 root     root      4096 2009-01-01 03:00 ..
+drwxrwx---  5 media_rw media_rw  4096 2026-11-13 12:15 emulated
+drwxr-xr-x  2 root     root        60 2026-11-13 12:16 self
