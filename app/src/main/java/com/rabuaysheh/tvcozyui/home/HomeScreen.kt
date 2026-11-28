@@ -104,6 +104,8 @@ fun HomeScreen(settings: CozySettings, store: SettingsStore) {
 
     val toast = rememberToastState()
     var settingsOpen by remember { mutableStateOf(false) }
+    // Leaving Home (an app, an input) closes Settings, so coming back lands on the home screen.
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { settingsOpen = false }
     var inputsPanel by remember { mutableStateOf(false) }
     var menu by remember { mutableStateOf<MenuTarget?>(null) }
     var pickerRow by remember { mutableStateOf<RowId?>(null) }
