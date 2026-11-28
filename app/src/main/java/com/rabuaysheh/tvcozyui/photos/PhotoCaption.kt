@@ -1,6 +1,8 @@
 package com.rabuaysheh.tvcozyui.photos
 
+import java.time.Instant
 import java.time.LocalDateTime
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -41,6 +43,18 @@ object PhotoCaption {
         if (v.isEmpty() || v.startsWith("0000")) return null
         return runCatching { LocalDateTime.parse(v, EXIF) }.getOrNull()
     }
+
+    /**
+     * A file's last-modified time as a Riyadh date-time, for photos without an EXIF date. Null for 0
+     * (unknown) and for dates before 1995 or in the future, which come from drives with a reset clock.
+     */
+    fun fileDate(lastModifiedMillis: Long, nowMillis: Long = System.currentTimeMillis()): LocalDateTime? {
+        if (lastModifiedMillis <= MIN_FILE_DATE || lastModifiedMillis > nowMillis + DAY_MS) return null
+        return LocalDateTime.ofInstant(Instant.ofEpochMilli(lastModifiedMillis), ZoneId.of("Asia/Riyadh"))
+    }
+
+    private const val MIN_FILE_DATE = 788_918_400_000L // 1995-01-01
+    private const val DAY_MS = 86_400_000L
 
     private fun stripExtension(name: String): String {
         val dot = name.lastIndexOf('.')

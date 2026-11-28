@@ -60,4 +60,13 @@ class PhotoCaptionTest {
         assertFalse(PhotoScanner.isPhoto("clip.mp4"))
         assertFalse(PhotoScanner.isPhoto("jpg"))
     }
+
+    @Test fun fileDateFallback() {
+        val now = 1_795_000_000_000L // late 2026
+        // 2025-03-12 10:00 Riyadh = 07:00 UTC
+        assertEquals("12 March 2025", PhotoCaption.date(PhotoCaption.fileDate(1_741_762_800_000L, now)))
+        assertEquals(null, PhotoCaption.fileDate(0L, now)) // unknown
+        assertEquals(null, PhotoCaption.fileDate(315_532_800_000L, now)) // 1980: a drive with a reset clock
+        assertEquals(null, PhotoCaption.fileDate(now + 3 * 86_400_000L, now)) // in the future
+    }
 }
