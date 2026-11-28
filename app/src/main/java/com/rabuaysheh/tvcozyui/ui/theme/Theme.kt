@@ -7,6 +7,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextMotion
 import androidx.tv.material3.LocalTextStyle
@@ -36,11 +37,12 @@ fun CozyTheme(accent: Color = CozyColors.AccentAmber, content: @Composable () ->
                 border = accent,
             ),
         ) {
-            // TextMotion.Animated = sub-pixel glyph positions, so small text keeps the browser's widths
-            // (at 0.5 dp per hi-fi px, whole-pixel advances made 20 px text ~8% too wide).
-            // Line heights are applied whole, centred, like CSS.
+            // A clean base text style instead of Material's bodyLarge, whose 0.5 sp letter-spacing and
+            // 24 sp line height made our text wider and taller than the hi-fi. With no line height set,
+            // text takes the font's own metrics, like CSS "line-height: normal". Where we do set one,
+            // it's applied whole and centred, like CSS. Sub-pixel glyph positions keep widths exact.
             CompositionLocalProvider(
-                LocalTextStyle provides LocalTextStyle.current.copy(
+                LocalTextStyle provides TextStyle(
                     textMotion = TextMotion.Animated,
                     lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
                 ),

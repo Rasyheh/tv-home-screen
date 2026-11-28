@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -104,6 +105,8 @@ private fun PrayerStripRow(slots: List<PrayerSlot>) {
     val accent = LocalAccent.current
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         Row(
+            // The next-prayer pill is taller than the 96 px bar and overflows it, as in the hi-fi.
+            modifier = Modifier.wrapContentHeight(unbounded = true),
             horizontalArrangement = Arrangement.spacedBy(38.px),
             verticalAlignment = Alignment.Bottom,
         ) {
