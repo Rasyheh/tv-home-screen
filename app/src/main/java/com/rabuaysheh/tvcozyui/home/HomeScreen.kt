@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -17,6 +18,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -88,7 +90,8 @@ fun HomeScreen(accentIndex: Int, onAccentChange: (Int) -> Unit) {
                 down = { x -> kids.nearest(x) },
             )
             Spacer(Modifier.height(34.px))
-            Row(horizontalArrangement = Arrangement.spacedBy(64.px)) {
+            // Kids corner on the left line, Around the house ending on the right line (at least 64 px apart).
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(64.px, Alignment.End)) {
                 AppRow(
                     label = "Kids corner",
                     apps = SampleRows.kidsCorner,
@@ -97,6 +100,7 @@ fun HomeScreen(accentIndex: Int, onAccentChange: (Int) -> Unit) {
                     onOpen = { toast.show("Opening $it…") },
                     onAdd = { toast.show("Adding apps comes in Phase 5") },
                     bleedEnd = 32.px,
+                    modifier = Modifier.weight(1f),
                     startsAtEdge = true,
                 )
                 AppRow(
@@ -107,6 +111,7 @@ fun HomeScreen(accentIndex: Int, onAccentChange: (Int) -> Unit) {
                     onOpen = { toast.show("Opening $it…") },
                     onAdd = { toast.show("Adding apps comes in Phase 5") },
                     bleedEnd = SafeArea.SIDES.px,
+                    endsAtEdge = true,
                 )
             }
         }
