@@ -4,10 +4,16 @@ import android.os.Bundle
 import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.lifecycle.lifecycleScope
+import com.rabuaysheh.tvcozyui.alert.AlertScheduler
+import com.rabuaysheh.tvcozyui.data.SettingsStore
+import kotlinx.coroutines.launch
 import com.rabuaysheh.tvcozyui.home.HomeScreen
 import com.rabuaysheh.tvcozyui.prayer.PrayerTimesCalculator
 import com.rabuaysheh.tvcozyui.prayer.Riyadh
@@ -20,13 +26,25 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         logHijriCheck()
+        val store = SettingsStore(this)
         setContent {
-            // Accent lives in memory for now; Phase 6 saves it with DataStore.
-            var accent by rememberSaveable { mutableIntStateOf(0) }
-            CozyTheme(accent = CozyColors.AccentOptions[accent]) {
-                HomeScreen(accentIndex = accent, onAccentChange = { accent = it })
+            // Wait for the saved settings (a few ms) so the accent doesn't flash amber first.
+            val settings by store.settings.collectAsState(initial = null)
+            val current = settings
+            if (current == null) {
+                Box(Modifier.fillMaxSize().background(CozyColors.Background))
+            } else {
+                CozyTheme(accent = CozyColors.AccentOptions.getOrElse(current.accent) { CozyColors.AccentAmber }) {
+                    HomeScreen(settings = current, store = store)
+                }
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Opening Home is a good moment to make sure the next prayer alarm is set.
+        lifecycleScope.launch { AlertScheduler.reschedule(this@MainActivity) }
     }
 
     /** Phase 3 follow-up: confirm the TV's HijrahDate (Umm al-Qura) agrees with the JVM's. Read with logcat. */

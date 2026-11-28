@@ -36,7 +36,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import com.rabuaysheh.tvcozyui.alert.AlertScheduler
+import com.rabuaysheh.tvcozyui.data.CozySettings
 import com.rabuaysheh.tvcozyui.data.LayoutStore
+import com.rabuaysheh.tvcozyui.data.SettingsStore
+import com.rabuaysheh.tvcozyui.prayer.Prayer
 import com.rabuaysheh.tvcozyui.prayer.PrayerTimesCalculator
 import com.rabuaysheh.tvcozyui.rows.Catalog
 import com.rabuaysheh.tvcozyui.rows.CatalogEntry
@@ -45,6 +49,9 @@ import com.rabuaysheh.tvcozyui.rows.HomeLayout
 import com.rabuaysheh.tvcozyui.rows.RowId
 import com.rabuaysheh.tvcozyui.rows.TileImages
 import com.rabuaysheh.tvcozyui.rows.TileKey
+import com.rabuaysheh.tvcozyui.settings.AccentNames
+import com.rabuaysheh.tvcozyui.settings.SettingsActions
+import com.rabuaysheh.tvcozyui.settings.SettingsSheet
 import com.rabuaysheh.tvcozyui.ui.components.CozyPanel
 import com.rabuaysheh.tvcozyui.ui.components.CozyToast
 import com.rabuaysheh.tvcozyui.ui.components.MenuItem
@@ -63,14 +70,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** Accent options for the Settings panel, in the hi-fi's order. */
-val AccentNames = listOf("Amber", "Coral", "Sage", "Sky")
-
 private data class MenuTarget(val row: RowId, val tile: CatalogEntry, val anchor: Rect)
 
 /** The cozy home screen, laid out on the hi-fi's 1920×1080 grid with its safe area. */
 @Composable
-fun HomeScreen(accentIndex: Int, onAccentChange: (Int) -> Unit) {
+fun HomeScreen(settings: CozySettings, store: SettingsStore) {
     val calculator = remember { PrayerTimesCalculator() }
     val now by rememberRiyadhNow()
     val date = now.toLocalDate()
@@ -79,13 +83,13 @@ fun HomeScreen(accentIndex: Int, onAccentChange: (Int) -> Unit) {
 
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val store = remember { LayoutStore(context) }
+    val layoutStore = remember { LayoutStore(context) }
     val catalog = remember { Catalog(context) }
     val images = remember { TileImages(catalog) }
 
     // The layout as last read or edited (edits show at once; the save runs in the background).
     var layout by remember { mutableStateOf<HomeLayout?>(null) }
-    LaunchedEffect(Unit) { store.layout.collect { layout = it } }
+    LaunchedEffect(Unit) { layoutStore.layout.collect { layout = it } }
     var snapshot by remember { mutableStateOf<CatalogSnapshot?>(null) }
     var reload by remember { mutableIntStateOf(0) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { reload++ }
@@ -99,7 +103,7 @@ fun HomeScreen(accentIndex: Int, onAccentChange: (Int) -> Unit) {
     }
 
     val toast = rememberToastState()
-    var accentPanel by remember { mutableStateOf(false) }
+    var settingsOpen by remember { mutableStateOf(false) }
     var inputsPanel by remember { mutableStateOf(false) }
     var menu by remember { mutableStateOf<MenuTarget?>(null) }
     var pickerRow by remember { mutableStateOf<RowId?>(null) }
@@ -109,7 +113,6 @@ fun HomeScreen(accentIndex: Int, onAccentChange: (Int) -> Unit) {
     val rowFocus = remember { RowId.entries.associateWith { RowFocus() } }
     val settingsRequester = remember { FocusRequester() }
     val inputsRequester = remember { FocusRequester() }
-    val firstSwatch = remember { FocusRequester() }
     val firstItem = remember { FocusRequester() }
 
     val ready = layout != null && snapshot != null
@@ -124,7 +127,7 @@ fun HomeScreen(accentIndex: Int, onAccentChange: (Int) -> Unit) {
         val new = change(old)
         if (new == old) return
         layout = new
-        scope.launch { store.save(new) }
+        scope.launch { layoutStore.save(new) }
     }
     fun open(tile: CatalogEntry) {
         if (!catalog.open(context, tile.key)) toast.show("Couldn't open ${tile.name}")
@@ -145,7 +148,7 @@ fun HomeScreen(accentIndex: Int, onAccentChange: (Int) -> Unit) {
                 time = now.toLocalTime(),
                 slots = slots,
                 onInputs = { inputsPanel = true },
-                onSettings = { accentPanel = true },
+                onSettings = { settingsOpen = true },
                 settingsRequester = settingsRequester,
                 inputsRequester = inputsRequester,
             )
@@ -323,38 +326,47 @@ fun HomeScreen(accentIndex: Int, onAccentChange: (Int) -> Unit) {
             InputsFooter()
         }
 
-        CozyPanel(
-            visible = accentPanel,
-            title = "Accent colour",
-            onDismiss = {
-                accentPanel = false
-                settingsRequester.requestFocus()
-            },
-            firstFocus = firstSwatch,
-        ) {
-            Row(
-                modifier = Modifier.padding(start = 12.px, end = 12.px, top = 6.px, bottom = 10.px),
-                horizontalArrangement = Arrangement.spacedBy(16.px),
-            ) {
-                CozyColors.AccentOptions.forEachIndexed { i, color ->
-                    val interaction = rememberInteraction()
-                    Box(
-                        Modifier
-                            .then(if (i == accentIndex) Modifier.focusRequester(firstSwatch) else Modifier)
-                            .size(64.px)
-                            .cozyFocus(interaction, CircleShape, scale = 1.12f, ringColor = CozyColors.Text, ringWidth = 4.px, shadow = false)
-                            .background(color, CircleShape)
-                            .semantics { contentDescription = AccentNames[i] }
-                            .cozyClickable(interaction) {
-                                onAccentChange(i)
-                                accentPanel = false
-                                settingsRequester.requestFocus()
-                                toast.show("${AccentNames[i]} accent")
-                            },
-                    )
+        SettingsSheet(
+            visible = settingsOpen,
+            settings = settings,
+            today = today,
+            version = remember { appVersion(context) },
+            actions = object : SettingsActions {
+                override fun accent(index: Int) {
+                    scope.launch { store.setAccent(index) }
+                    toast.show("${AccentNames[index]} accent")
                 }
-            }
-        }
+                override fun alert(prayer: Prayer, on: Boolean) {
+                    scope.launch {
+                        store.setAlert(prayer, on)
+                        AlertScheduler.reschedule(context)
+                    }
+                    toast.show("${prayer.english} alert ${if (on) "on" else "off"}")
+                }
+                override fun adhanButton(on: Boolean) {
+                    scope.launch { store.setAdhanButton(on) }
+                    toast.show("Adhan button ${if (on) "on" else "off"}")
+                }
+                override fun testAlert() {
+                    if (!android.provider.Settings.canDrawOverlays(context)) {
+                        toast.show("The card isn't allowed over other apps yet")
+                    } else {
+                        AlertScheduler.scheduleTest(context)
+                        toast.show("Test alert in 10 s · open a show now")
+                    }
+                }
+                override fun photos() = toast.show("Family photos come in the next update")
+                override fun systemSettings() {
+                    runCatching {
+                        context.startActivity(Intent(android.provider.Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                    }.onFailure { toast.show("Couldn't open System settings") }
+                }
+                override fun close() {
+                    settingsOpen = false
+                    runCatching { settingsRequester.requestFocus() }
+                }
+            },
+        )
 
         CozyToast(toast)
     }
@@ -440,3 +452,6 @@ private fun PackageChanges(onChange: () -> Unit) {
         onDispose { context.unregisterReceiver(receiver) }
     }
 }
+
+private fun appVersion(context: Context): String =
+    runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull().orEmpty()

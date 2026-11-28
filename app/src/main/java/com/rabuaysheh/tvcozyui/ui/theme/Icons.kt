@@ -32,6 +32,20 @@ object CozyIcons {
     )
     val Antenna = stroke("M12 12v9M8 21h8", "M5 3l7 9 7-9")
     val Home = stroke("M3 11l9-7 9 7", "M5 10v10h14V10")
+    // Settings sheet (settings-inputs mock): palette, bell, USB, small gear, outline play.
+    val Palette = stroke(
+        "M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0z",
+        "M6.8 10a1.2 1.2 0 1 0 2.4 0a1.2 1.2 0 1 0-2.4 0z",
+        "M10.8 7.5a1.2 1.2 0 1 0 2.4 0a1.2 1.2 0 1 0-2.4 0z",
+        "M14.8 10a1.2 1.2 0 1 0 2.4 0a1.2 1.2 0 1 0-2.4 0z",
+    )
+    val Bell = stroke("M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9", "M10.3 21a1.9 1.9 0 0 0 3.4 0")
+    val Usb = stroke("M12 2v14", "M8 6l4-4 4 4", "M9.5 19a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0z", "M12 12l-5-3v-2M12 10l5-3v-2")
+    val Gear = stroke(
+        "M9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0z",
+        "M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1",
+    )
+    val PlayOutline = stroke("M8 5v14l11-7z")
     val App = stroke("M8 4h8a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4V8a4 4 0 0 1 4-4z")
 
     private fun builder() = ImageVector.Builder(
