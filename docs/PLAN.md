@@ -111,7 +111,7 @@ Each phase: Claude Code shows its plan → Rasheed approves → build → test �
 - Phase 1 checks first (read-only): `sm list-volumes`, `ls /storage/`, and whether TCL's media scanner indexes the drive. If direct reading is blocked, fallback is the system folder picker (`ACTION_OPEN_DOCUMENT_TREE`) — ask before switching.
 - Formats: JPG/JPEG/PNG/WebP (HEIC only if the TV decodes it — test). Apply EXIF rotation. Skip hidden files (`._*`, `.DS_Store`, `Thumbs.db`).
 - **Caption from the file name:** `trip-awesome-jordan.jpeg` → **"Trip Awesome Jordan"**: drop the extension, turn `-` and `_` into spaces, collapse repeats, trim, **capitalize every word**. Arabic names work too (shown RTL). Camera-style names (`IMG_2034`, `DSC0012`, `PXL_2025…`, digits only) get no title, just the FAMILY MOMENTS kicker. Pure function in its own file with unit tests.
-- **Plain slideshow carousel** (no zoom/Ken Burns): one photo at a time, soft crossfade to the next every ~10 min, page dots. Order shuffled once per day (proposal). Decode downscaled to the frame size; only current + next bitmap in memory.
+- **Plain slideshow carousel** (no zoom/Ken Burns): one photo at a time, soft 1 s crossfade to the next every **5 min** (decided 2026-11-28), page dots (one per photo, max 5). Order shuffled once per day; the photo is picked from the 5-minute slot so restarts don't reset it. Subtitle = the photo's EXIF date ("14 March 2025"), none if missing. Decode downscaled to the frame size; only current + next bitmap in memory.
 - No drive / empty folder → the hi-fi's night-scene placeholder, with subtitle "Plug in the photos USB" or "Add photos to CozyPhotos".
 - ✅ Slideshow runs for an hour from USB with stable memory (`dumpsys meminfo` before/after); unplug → placeholder, re-plug → photos return without restarting.
 
@@ -144,7 +144,7 @@ Each phase: Claude Code shows its plan → Rasheed approves → build → test �
 
 ## Open questions
 1. ~~Adhan audio~~ → decided: Sheikh Ibrahim Al-Madani (رحمه الله), Masjid al-Haram, official "شؤون الأئمة والمؤذنين" channel. `adhan_fajr.mp3` = first Fajr adhan, 1 Rajab 1446 (youtube.com/watch?v=cv8qarn65og); `adhan.mp3` = Asr adhan, 4 Ramadan 1446 (youtube.com/watch?v=HEUk-Zgw7QE). Rasheed saves both MP3s himself (personal use, never committed). Button reads **"Play Adhan"**; plays in full unless Dismissed.
-2. Photo change interval: keep 10 minutes (hi-fi) or faster?
+2. ~~Photo change interval~~ → decided: every 5 minutes; captions keep each word's rest as typed (`trip-to-USA` → "Trip To USA"); subtitle is the EXIF date.
 3. **Kids profile:** wanted or not?
 4. TV **IP address**, and is network debugging already on?
 5. Should `tv-logs/` be committed (private repo, so proposed yes) or kept local only?
