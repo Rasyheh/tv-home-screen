@@ -1,8 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Still no permissions. Android 11 hides other apps from us by default; this asks to see
-         only the apps that show up on a TV home screen (the narrow option instead of QUERY_ALL_PACKAGES). -->
+    <!-- Phase 6 permissions (each one explained in the PR):
+         SYSTEM_ALERT_WINDOW: draw the prayer card over YouTube / HDMI. Granted once by ADB (appops).
+         FOREGROUND_SERVICE (+ the media-playback type, which only newer Android checks): keeps the card
+           and the Adhan alive while they're on screen; the service stops right after.
+         RECEIVE_BOOT_COMPLETED: set the next prayer alarm again after the TV restarts.
+         READ_EXTERNAL_STORAGE: read-only, to play the Adhan MP3s from /sdcard/CozyHome/ (TCL blocks
+           adb from the app's own folder). Phase 7 needs it anyway for the USB photos. No write access. -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
+    <!-- Android 11 hides other apps from us by default; this asks to see only the apps that show up
+         on a TV home screen (the narrow option instead of QUERY_ALL_PACKAGES). -->
     <queries>
         <intent>
             <action android:name="android.intent.action.MAIN" />
@@ -30,5 +43,29 @@
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- The prayer card and Adhan; runs only while the card is up. -->
+        <service
+            android:name=".alert.AlertService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
+
+        <!-- Our own prayer alarm. Not exported: only our AlarmManager PendingIntent reaches it. -->
+        <receiver
+            android:name=".alert.AlarmReceiver"
+            android:exported="false" />
+
+        <!-- Set the alarm again after boot, a clock or zone change, or an app update.
+             These are protected broadcasts: only the system can send them. -->
+        <receiver
+            android:name=".alert.RescheduleReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>
