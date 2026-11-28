@@ -22,6 +22,8 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.addOutline
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -34,6 +36,7 @@ import androidx.compose.ui.unit.IntSize
 import com.rabuaysheh.tvcozyui.ui.theme.CozyPalette
 import com.rabuaysheh.tvcozyui.ui.theme.CozyPalettes
 import com.rabuaysheh.tvcozyui.ui.theme.LocalLookProgress
+import com.rabuaysheh.tvcozyui.ui.theme.LocalDesignScale
 import com.rabuaysheh.tvcozyui.ui.theme.LocalPalette
 import com.rabuaysheh.tvcozyui.ui.theme.px
 
@@ -93,52 +96,58 @@ internal fun backdropBitmap(palette: CozyPalette): ImageBitmap {
 }
 
 /**
- * A raised glass card: see-through [fill] (default: the look's surface), a 1.5 px light edge that's
- * brighter along the top, and an optional soft shadow drawn *outside* the card only, so it never darkens
- * the see-through fill. Put it after the size and clip, like `background`.
+ * A raised glass card: see-through [fill] (default: the look's surface) and a light 1.5 px edge,
+ * brighter along the top. Drawn with outlines only (a rounded rect is a native draw), never paths or
+ * path clips: on the TV, ~20 path-drawn cards made 95% of frames janky.
+ * [shadow]: a soft resting shadow; off by default for speed (the TV test chose it).
  */
 @Composable
-fun Modifier.glass(shape: Shape, fill: Color? = null, shadow: Boolean = true): Modifier {
+fun Modifier.glass(shape: Shape, fill: Color? = null, shadow: Boolean = false): Modifier {
     val p = LocalPalette.current
     val color = fill ?: p.surface
     val edge = p.glassEdge
     val edgeTop = p.glassEdgeTop
-    // A 1.5 px edge inside the card: the stroke is twice that, and the outer half is clipped away.
-    val edgeStroke = 3.px
+    val edgeStroke = 1.5f
     val shadowColor = p.shadow
     val blur = 30.px
     val drop = 14.px
+    val scale = LocalDesignScale.current
     return this
         .then(if (shadow) Modifier.softShadow(shape, shadowColor, blur, drop) else Modifier)
         .drawWithCache {
-            val path = Path().apply { addOutline(shape.createOutline(size, layoutDirection, this@drawWithCache)) }
-            val stroke = Stroke(width = edgeStroke.toPx())
-            val brush = Brush.verticalGradient(0f to edgeTop, 0.18f to edge, 1f to edge)
+            val outline = shape.createOutline(size, layoutDirection, this@drawWithCache)
+            val w = edgeStroke * scale * density
+            val inner = shape.createOutline(Size(size.width - w, size.height - w), layoutDirection, this@drawWithCache)
+            // One solid edge colour (between the mock's edge and its brighter top): a gradient
+            // stroke on every card cost frames on the TV.
+            val edgeColor = lerp(edge, edgeTop, 0.35f)
+            val stroke = Stroke(width = w)
             onDrawBehind {
-                drawPath(path, color)
-                clipPath(path) { drawPath(path, brush, style = stroke) }
+                drawOutline(outline, color)
+                // The edge sits just inside the card: an outline half a stroke smaller, stroked.
+                translate(w / 2f, w / 2f) { drawOutline(inner, edgeColor, style = stroke) }
             }
         }
 }
 
 /**
  * A cheap soft shadow (no blur): a few growing, fading copies of [shape] shifted down by [drop],
- * drawn only outside the shape. Stands in for CSS `0 drop blur color`.
+ * drawn outside the shape only. Used for the one focused tile, so its single path clip is affordable.
  */
 fun Modifier.softShadow(shape: Shape, color: Color, blur: Dp, drop: Dp, layers: Int = 5): Modifier = drawWithCache {
-    val outline = Path().apply { addOutline(shape.createOutline(size, layoutDirection, this@drawWithCache)) }
+    val clip = Path().apply { addOutline(shape.createOutline(size, layoutDirection, this@drawWithCache)) }
     val blurPx = blur.toPx()
     val dropPx = drop.toPx()
     val rings = (1..layers).map { i ->
-        val grow = blurPx * i / layers * 0.6f
-        val s = Size(size.width + grow * 2, size.height + grow * 2)
-        Triple(grow, Path().apply { addOutline(shape.createOutline(s, layoutDirection, this@drawWithCache)) }, i)
+        val grow = blurPx * i / layers * 0.5f
+        grow to shape.createOutline(Size(size.width + grow * 2, size.height + grow * 2), layoutDirection, this@drawWithCache)
     }
-    val layerColor = color.copy(alpha = color.alpha / layers * 1.6f)
+    // Each copy adds a little; next to the card they add up to about [color]'s alpha, fading outwards.
+    val layerColor = color.copy(alpha = color.alpha / layers)
     onDrawBehind {
-        clipPath(outline, ClipOp.Difference) {
-            for ((grow, path, _) in rings) {
-                translate(-grow, -grow + dropPx * 0.7f) { drawPath(path, layerColor) }
+        clipPath(clip, ClipOp.Difference) {
+            for ((grow, outline) in rings) {
+                translate(-grow, -grow + dropPx * 0.7f) { drawOutline(outline, layerColor) }
             }
         }
     }

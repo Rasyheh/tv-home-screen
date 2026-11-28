@@ -32,6 +32,8 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -262,7 +264,8 @@ private fun HouseCard(mood: HouseMood, tag: String, modifier: Modifier) {
     val shape = RoundedCornerShape(FrameMath.RADIUS.px)
     Box(modifier.glass(shape).clip(shape)) {
         Crossfade(targetState = mood, animationSpec = tween(CROSSFADE_MS), label = "house") { m ->
-            Box(Modifier.fillMaxSize().houseScene(SCENES.getValue(m)))
+            // Offscreen layer: the scene's paths are drawn once into a texture and reused every frame.
+            Box(Modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.houseScene(SCENES.getValue(m)))
         }
         HouseTag(tag, SCENES.getValue(mood).night, Modifier.align(Alignment.TopStart).padding(start = 20.px, top = 18.px))
     }
@@ -342,7 +345,8 @@ private val hillPath = PathParser().parsePathString("M0 238 Q 150 205 300 232 T 
 private val groundPath = PathParser().parsePathString("M0 296 Q 286 284 572 298 V332 H0Z").toPath()
 private val roofPath = PathParser().parsePathString("M196 176 L286 120 L376 176Z").toPath()
 private val starSpots = listOf(
-    Offset(60f, 40f), Offset(150f, 70f), Offset(250f, 30f), Offset(330f, 60f),
+    // None in the top-left corner, where the prayer name tag sits.
+    Offset(170f, 74f), Offset(250f, 30f), Offset(330f, 60f),
     Offset(520f, 40f), Offset(500f, 140f), Offset(200f, 118f), Offset(96f, 120f),
 )
 

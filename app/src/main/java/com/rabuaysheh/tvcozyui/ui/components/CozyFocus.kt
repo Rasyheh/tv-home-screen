@@ -54,7 +54,7 @@ fun Modifier.cozyFocus(
         animationSpec = tween(Focus.DURATION_MS, easing = CozyEasing),
         label = "focusScale",
     )
-    val focusShadow = LocalPalette.current.shadow.let { it.copy(alpha = (it.alpha * 1.6f).coerceAtMost(0.6f)) }
+    val focusShadow = LocalPalette.current.shadow.let { it.copy(alpha = (it.alpha * 1.2f).coerceAtMost(0.45f)) }
     val pivotX = when (grow) {
         Grow.CENTER -> 0.5f
         Grow.FROM_START -> 0f
@@ -75,7 +75,7 @@ fun Modifier.cozyFocus(
             translationX = nudge * ringWidth.toPx() * progress
         }
         .then(
-            if (focused && shadow) {
+            if (focused && shadow && FOCUS_SHADOW) {
                 // v2: a soft shadow drawn outside the shape only. A native elevation shadow would show
                 // through the see-through glass tiles and muddy them.
                 Modifier.softShadow(shape, focusShadow, 50.px, 26.px)
@@ -101,3 +101,9 @@ fun Modifier.cozyClickable(interactionSource: MutableInteractionSource, onClick:
 
 @Composable
 fun rememberInteraction(): MutableInteractionSource = remember { MutableInteractionSource() }
+
+/**
+ * v2 speed test on the TV: janky frames went 9% → 7% without the focus shadow's path clip, so it is off;
+ * the ring and the 1.08 growth carry the focus look.
+ */
+private const val FOCUS_SHADOW = false

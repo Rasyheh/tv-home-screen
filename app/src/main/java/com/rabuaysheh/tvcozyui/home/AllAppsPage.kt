@@ -126,9 +126,16 @@ fun BoxScope.AllAppsPage(
             onClose()
         }
     }
-    LaunchedEffect(Unit) {
-        withFrameNanos { }
-        ordered.firstOrNull()?.let { runCatching { tileRequester(it.key).requestFocus() } }
+    var tileFocused by remember { mutableStateOf(false) }
+    // Start on the first app. The grid's tiles only exist after its first layout, so keep trying for a
+    // few frames (on the TV the first try landed on the letter strip instead).
+    LaunchedEffect(ordered.isNotEmpty()) {
+        val first = ordered.firstOrNull() ?: return@LaunchedEffect
+        repeat(20) {
+            withFrameNanos { }
+            if (tileFocused) return@LaunchedEffect
+            runCatching { tileRequester(first.key).requestFocus() }
+        }
     }
 
     fun jumpTo(letter: String) {
@@ -233,6 +240,7 @@ fun BoxScope.AllAppsPage(
                                         if (it.isFocused) {
                                             lastTile = entry.key
                                             inLetters = false
+                                            tileFocused = true
                                         }
                                     }
                                     .focusProperties {
