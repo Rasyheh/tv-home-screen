@@ -20,6 +20,8 @@ data class DayPrayers(
     val date: LocalDate,
     val isRamadan: Boolean,
     val times: List<PrayerTime>,
+    /** Sunrise (الشروق), rounded up to the minute like the official calendar. Not a prayer. */
+    val sunrise: ZonedDateTime,
 ) {
     operator fun get(prayer: Prayer): ZonedDateTime = times.first { it.prayer == prayer }.time
 }
