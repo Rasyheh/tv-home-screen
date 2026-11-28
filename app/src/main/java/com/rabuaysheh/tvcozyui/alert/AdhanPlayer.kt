@@ -50,11 +50,24 @@ class AdhanPlayer(context: Context, private val file: File, private val onDone: 
 
     private fun play() {
         if (stopped) return
-        if (audio.isMusicActive) {
-            sendKey(KeyEvent.KEYCODE_MEDIA_PAUSE)
-            sentPause = true
-            Log.w(AlertScheduler.TAG, "Adhan: player ignored audio focus, sent Pause")
+        if (!audio.isMusicActive) {
+            startPlayer()
+            return
         }
+        // Something ignored audio focus: try the Pause key, and count it as ours only if the sound
+        // actually stopped. (An app with a silent background track, like the IPTV app here, keeps
+        // "music active" whatever we do; then we must never send Play afterwards.)
+        sendKey(KeyEvent.KEYCODE_MEDIA_PAUSE)
+        main.postDelayed({
+            if (stopped) return@postDelayed
+            sentPause = !audio.isMusicActive
+            Log.w(AlertScheduler.TAG, "Adhan: sent Pause; it worked=$sentPause")
+            startPlayer()
+        }, PAUSE_CHECK_MS)
+    }
+
+    private fun startPlayer() {
+        if (stopped) return
         player = runCatching {
             MediaPlayer().apply {
                 setAudioAttributes(attributes)
