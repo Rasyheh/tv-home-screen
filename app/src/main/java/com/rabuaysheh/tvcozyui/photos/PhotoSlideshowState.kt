@@ -20,6 +20,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.time.ZonedDateTime
@@ -45,6 +46,7 @@ class PhotoSlideshowState internal constructor() {
     var frameSize by mutableStateOf(IntSize.Zero)
 
     internal var rescan by mutableIntStateOf(0)
+    internal var lateRescan by mutableIntStateOf(0)
     internal var skip by mutableIntStateOf(0)
 
     /** Settings › Photos USB: look at the drive again and move on to the next photo. */
@@ -64,7 +66,15 @@ fun rememberPhotoSlideshow(now: ZonedDateTime): PhotoSlideshowState {
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { state.rescan++ }
     UsbChanges { state.rescan++ }
+    // Android 11 shows an app only the files the media indexer has seen, and it finishes a second
+    // or two after the drive mounts. So look again a little later, and at every slot change.
     LaunchedEffect(state.rescan) {
+        if (state.source is PhotoSource.Ready) return@LaunchedEffect
+        delay(LATE_RESCAN_MS)
+        state.lateRescan++
+    }
+    val slot = Slideshow.slot(now.toLocalTime())
+    LaunchedEffect(state.rescan, state.lateRescan, slot) {
         val fresh = withContext(Dispatchers.IO) { scanner.scan() }
         if (fresh != state.source) state.source = fresh
     }
@@ -72,7 +82,7 @@ fun rememberPhotoSlideshow(now: ZonedDateTime): PhotoSlideshowState {
     val ready = state.source as? PhotoSource.Ready
     val date = now.toLocalDate()
     val order = remember(ready, date) { ready?.let { Slideshow.order(it.names, date) }.orEmpty() }
-    val index = Slideshow.index(order.size, Slideshow.slot(now.toLocalTime()), state.skip)
+    val index = Slideshow.index(order.size, slot, state.skip)
     val size = state.frameSize
 
     LaunchedEffect(ready?.folder, order, index, size) {
@@ -101,6 +111,7 @@ fun rememberPhotoSlideshow(now: ZonedDateTime): PhotoSlideshowState {
 }
 
 private const val MAX_TRIES = 5
+private const val LATE_RESCAN_MS = 4_000L
 
 /** Rescans when a drive is mounted, ejected or pulled out, while Home is on screen. */
 @Composable
@@ -117,6 +128,8 @@ private fun UsbChanges(onChange: () -> Unit) {
             addAction(Intent.ACTION_MEDIA_EJECT)
             addAction(Intent.ACTION_MEDIA_REMOVED)
             addAction(Intent.ACTION_MEDIA_BAD_REMOVAL)
+            // The media indexer is done with the drive: new files are now visible to us.
+            addAction(Intent.ACTION_MEDIA_SCANNER_FINISHED)
             addDataScheme("file")
         }
         // System broadcasts still arrive with NOT_EXPORTED; it only keeps other apps from faking them.
