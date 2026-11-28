@@ -18,7 +18,10 @@ import com.rabuaysheh.tvcozyui.prayer.AdhanFiles
 import com.rabuaysheh.tvcozyui.prayer.AlertText
 import com.rabuaysheh.tvcozyui.prayer.Prayer
 import com.rabuaysheh.tvcozyui.prayer.Riyadh
-import com.rabuaysheh.tvcozyui.ui.theme.CozyColors
+import androidx.compose.runtime.CompositionLocalProvider
+import com.rabuaysheh.tvcozyui.prayer.Look
+import com.rabuaysheh.tvcozyui.ui.theme.CozyPalettes
+import com.rabuaysheh.tvcozyui.ui.theme.LocalAccent
 import com.rabuaysheh.tvcozyui.ui.theme.CozyTheme
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -57,7 +60,10 @@ class AlertService : Service() {
             val card = AlertOverlay(this@AlertService, top = CARD_TOP - CARD_MARGIN, end = CARD_END - CARD_MARGIN, onBack = ::finish)
             overlay = card
             card.show {
-                CozyTheme(accent = CozyColors.AccentOptions.getOrElse(settings.accent) { CozyColors.AccentAmber }) {
+                // v2: the card always uses the dark glass colours (it sits over video, day or night),
+                // with the gold prayer accent from the themes mock.
+                CozyTheme(look = Look.NIGHT, accentIndex = settings.accent, animate = false) {
+                    CompositionLocalProvider(LocalAccent provides CozyPalettes.Night.top) {
                     PrayerCard(
                         state = state,
                         onPlay = {
@@ -68,6 +74,7 @@ class AlertService : Service() {
                         },
                         onDismiss = ::finish,
                     )
+                    }
                 }
             }
             Log.w(AlertScheduler.TAG, "Card shown: $prayer at $time, adhan=${file?.name}")

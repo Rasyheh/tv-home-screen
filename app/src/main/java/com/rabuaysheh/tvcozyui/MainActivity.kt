@@ -19,7 +19,9 @@ import kotlinx.coroutines.launch
 import com.rabuaysheh.tvcozyui.home.HomeScreen
 import com.rabuaysheh.tvcozyui.prayer.PrayerTimesCalculator
 import com.rabuaysheh.tvcozyui.prayer.Riyadh
-import com.rabuaysheh.tvcozyui.ui.theme.CozyColors
+import com.rabuaysheh.tvcozyui.home.lookAt
+import com.rabuaysheh.tvcozyui.home.rememberLookNow
+import com.rabuaysheh.tvcozyui.ui.theme.CozyPalettes
 import com.rabuaysheh.tvcozyui.ui.theme.CozyTheme
 import java.time.LocalDate
 import java.time.chrono.HijrahDate
@@ -42,10 +44,12 @@ class MainActivity : ComponentActivity() {
             // Wait for the saved settings (a few ms) so the accent doesn't flash amber first.
             val settings by store.settings.collectAsState(initial = null)
             val current = settings
+            val lookNow = rememberLookNow()
             if (current == null) {
-                Box(Modifier.fillMaxSize().background(CozyColors.Background))
+                Box(Modifier.fillMaxSize().background(CozyPalettes.Night.background))
             } else {
-                CozyTheme(accent = CozyColors.AccentOptions.getOrElse(current.accent) { CozyColors.AccentAmber }) {
+                // v2: Glass Day from sunrise, Glass Night from Maghrib (or as set in Settings).
+                CozyTheme(look = lookAt(lookNow, current.look), accentIndex = current.accent) {
                     HomeScreen(settings = current, store = store, homePresses = homePresses.intValue)
                 }
             }

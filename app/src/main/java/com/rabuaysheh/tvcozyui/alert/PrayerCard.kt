@@ -191,13 +191,14 @@ fun PrayerCard(state: PrayerCardState, onPlay: () -> Unit, onDismiss: () -> Unit
                     maxLines = 1,
                 )
                 val radius = with(LocalDensity.current) { 3.px.toPx() }
+                val track = CozyColors.Surface2
                 Box(
                     Modifier
                         .weight(1f)
                         .height(5.px)
                         .drawBehind {
                             val r = CornerRadius(radius)
-                            drawRoundRect(CozyColors.Surface2, cornerRadius = r)
+                            drawRoundRect(track, cornerRadius = r)
                             drawRoundRect(accent, size = Size(size.width * left.value, size.height), cornerRadius = r)
                         },
                 )

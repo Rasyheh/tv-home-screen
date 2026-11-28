@@ -25,6 +25,7 @@ import androidx.compose.ui.zIndex
 import com.rabuaysheh.tvcozyui.ui.theme.CozyEasing
 import com.rabuaysheh.tvcozyui.ui.theme.Focus
 import com.rabuaysheh.tvcozyui.ui.theme.LocalAccent
+import com.rabuaysheh.tvcozyui.ui.theme.LocalPalette
 import com.rabuaysheh.tvcozyui.ui.theme.px
 
 /** Which way a focused item grows. Items on a safe-area edge grow away from it, so nothing crosses it. */
@@ -53,7 +54,7 @@ fun Modifier.cozyFocus(
         animationSpec = tween(Focus.DURATION_MS, easing = CozyEasing),
         label = "focusScale",
     )
-    val shadowPx = Focus.SHADOW_PX.px
+    val focusShadow = LocalPalette.current.shadow.let { it.copy(alpha = (it.alpha * 1.6f).coerceAtMost(0.6f)) }
     val pivotX = when (grow) {
         Grow.CENTER -> 0.5f
         Grow.FROM_START -> 0f
@@ -75,7 +76,9 @@ fun Modifier.cozyFocus(
         }
         .then(
             if (focused && shadow) {
-                Modifier.shadow(shadowPx, shape, clip = false, ambientColor = Color.Black, spotColor = Color.Black)
+                // v2: a soft shadow drawn outside the shape only. A native elevation shadow would show
+                // through the see-through glass tiles and muddy them.
+                Modifier.softShadow(shape, focusShadow, 50.px, 26.px)
             } else {
                 Modifier
             },

@@ -57,6 +57,7 @@ import androidx.tv.material3.Text
 import com.rabuaysheh.tvcozyui.data.CozySettings
 import com.rabuaysheh.tvcozyui.home.HomeFormat
 import com.rabuaysheh.tvcozyui.prayer.DayPrayers
+import com.rabuaysheh.tvcozyui.prayer.LookSetting
 import com.rabuaysheh.tvcozyui.prayer.Prayer
 import com.rabuaysheh.tvcozyui.ui.components.PanelGroupLabel
 import com.rabuaysheh.tvcozyui.ui.components.cozyClickable
@@ -71,8 +72,12 @@ import com.rabuaysheh.tvcozyui.ui.theme.Tajawal
 import com.rabuaysheh.tvcozyui.ui.theme.px
 import com.rabuaysheh.tvcozyui.ui.theme.tx
 
-/** Accent options, in the hi-fi's order. */
-val AccentNames = listOf("Amber", "Coral", "Sage", "Sky")
+/** v2 "Day and night look" choices, in Settings order, with their labels. */
+val LookNames = mapOf(
+    LookSetting.AUTO to "Auto · night from Maghrib, day from sunrise",
+    LookSetting.ALWAYS_DAY to "Always day",
+    LookSetting.ALWAYS_NIGHT to "Always night",
+)
 
 /** The Photos USB row's second line, e.g. "Connected · CozyPhotos · 48 photos", with a green dot when connected. */
 data class PhotosStatus(val text: String, val connected: Boolean)
@@ -82,7 +87,9 @@ interface SettingsActions {
     fun accent(index: Int)
     fun alert(prayer: Prayer, on: Boolean)
     fun adhanButton(on: Boolean)
+    fun look(setting: LookSetting)
     fun testAlert()
+    fun previewDay()
     fun photos()
     fun systemSettings()
     fun close()
@@ -115,6 +122,7 @@ fun BoxScope.SettingsSheet(
         runCatching { first.requestFocus() }
     }
     val shape = RoundedCornerShape(topStart = 34.px, bottomStart = 34.px)
+    val edgeLine = CozyColors.Line
 
     Column(
         Modifier
@@ -124,7 +132,7 @@ fun BoxScope.SettingsSheet(
             .graphicsLayer { translationX = slide.value * size.width }
             .shadow(40.px, shape, clip = false, ambientColor = Color.Black, spotColor = Color.Black)
             .background(CozyColors.Panel, shape)
-            .drawBehind { drawRect(CozyColors.Line, size = size.copy(width = 2f)) }
+            .drawBehind { drawRect(edgeLine, size = size.copy(width = 2f)) }
             .padding(top = SafeArea.TOP.px, bottom = SafeArea.BOTTOM.px)
             .focusProperties { onExit = { cancelFocusChange() } }
             .focusGroup(),
@@ -147,14 +155,23 @@ fun BoxScope.SettingsSheet(
         ) {
             PanelGroupLabel("Look")
             val accent = settings.accent
+            val accentNames = CozyColors.AccentNames
             SettingsItem(
                 icon = CozyIcons.Palette,
-                onClick = { actions.accent((accent + 1) % AccentNames.size) },
-                onLeftRight = { d -> actions.accent((accent + d + AccentNames.size) % AccentNames.size) },
+                onClick = { actions.accent((accent + 1) % accentNames.size) },
+                onLeftRight = { d -> actions.accent((accent + d + accentNames.size) % accentNames.size) },
                 modifier = Modifier.focusRequester(first),
                 label = "Accent colour",
                 right = { Swatches(accent) },
-            ) { Lines("Accent colour", "${AccentNames[accent]} · left/right to change") }
+            ) { Lines("Accent colour", "${accentNames.getOrElse(accent) { accentNames[0] }} · left/right to change") }
+            val looks = LookSetting.entries
+            val lookIndex = looks.indexOf(settings.look)
+            SettingsItem(
+                icon = CozyIcons.Crescent,
+                onClick = { actions.look(looks[(lookIndex + 1) % looks.size]) },
+                onLeftRight = { d -> actions.look(looks[(lookIndex + d + looks.size) % looks.size]) },
+                label = "Day and night look",
+            ) { Lines("Day and night look", "${LookNames.getValue(settings.look)} · left/right") }
 
             PanelGroupLabel("Prayer alerts · Riyadh, Umm al-Qura")
             Prayer.entries.forEach { prayer ->
@@ -194,6 +211,12 @@ fun BoxScope.SettingsSheet(
                 label = "Test the prayer alert",
                 right = { Chevron() },
             ) { Lines("Test the prayer alert", "Shows the card in 10 s, over whatever is playing") }
+            SettingsItem(
+                icon = CozyIcons.PlayOutline,
+                onClick = actions::previewDay,
+                label = "Preview the day",
+                right = { Chevron() },
+            ) { Lines("Preview the day", "Runs the house scenes and day/night colours in 15 s") }
 
             PanelGroupLabel("Family photos")
             SettingsItem(
@@ -314,6 +337,7 @@ private fun Switch(on: Boolean) {
 private fun Swatches(selected: Int) {
     val ring = 3.px
     val gap = 6.px
+    val ringColor = CozyColors.Text
     Row(horizontalArrangement = Arrangement.spacedBy(14.px)) {
         CozyColors.AccentOptions.forEachIndexed { i, color ->
             Box(
@@ -322,7 +346,7 @@ private fun Swatches(selected: Int) {
                     .drawBehind {
                         if (i == selected) {
                             val w = ring.toPx()
-                            drawCircle(CozyColors.Text, radius = size.minDimension / 2 + gap.toPx() + w / 2, style = Stroke(w))
+                            drawCircle(ringColor, radius = size.minDimension / 2 + gap.toPx() + w / 2, style = Stroke(w))
                         }
                     }
                     .background(color, CircleShape),

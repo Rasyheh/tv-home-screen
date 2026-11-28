@@ -50,6 +50,7 @@ import com.rabuaysheh.tvcozyui.rows.TileImages
 import com.rabuaysheh.tvcozyui.rows.TileKey
 import com.rabuaysheh.tvcozyui.rows.monogram
 import com.rabuaysheh.tvcozyui.ui.components.Grow
+import com.rabuaysheh.tvcozyui.ui.components.glass
 import com.rabuaysheh.tvcozyui.ui.components.cozyClickable
 import com.rabuaysheh.tvcozyui.ui.components.cozyFocus
 import com.rabuaysheh.tvcozyui.ui.components.cozyHoldable
@@ -259,7 +260,8 @@ fun AppTile(
     val base = modifier
         .size(width, style.height.px)
         .cozyFocus(interaction, shape, grow = grow)
-    val tileModifier = (if (banner != null) base.background(CozyColors.Surface, shape) else base.background(fill, shape))
+    // v2 glass: see-through tint (or surface) with a light edge and a soft resting shadow; banners sit on top.
+    val tileModifier = (if (banner != null) base.glass(shape) else base.glass(shape, fill))
         .semantics { contentDescription = tile.name }
         .cozyHoldable(onClick = onClick, onHold = onHold)
         .cozyClickable(interaction, onClick)
@@ -278,7 +280,7 @@ fun AppTile(
             modifier = tileModifier.padding(horizontal = 24.px, vertical = 22.px),
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
-            badge(54.px, RoundedCornerShape(16.px), Color.Black.copy(alpha = 0.22f), 26)
+            badge(54.px, RoundedCornerShape(16.px), CozyColors.MonoBg, 26)
             TileName(tile.name, style)
         }
         TileStyle.PILL -> Row(
@@ -286,7 +288,7 @@ fun AppTile(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            badge(54.px, RoundedCornerShape(50), Color.Black.copy(alpha = 0.22f), 26)
+            badge(54.px, RoundedCornerShape(50), CozyColors.MonoBg, 26)
             TileName(tile.name, style, Modifier.weight(1f, fill = false).padding(start = 18.px))
         }
         TileStyle.SMALL -> Row(
@@ -312,6 +314,7 @@ private val CONSOLE = Regex("""\b(PS\s?\d|PlayStation|Xbox|Switch|Nintendo)\b"""
 @Composable
 private fun Badge(tile: CatalogEntry, pkg: String?, images: TileImages, size: Dp, shape: Shape, fill: Color, letterSize: Int) {
     val icon = rememberTileImage(images, pkg?.let { TileImages.iconId(it) })
+    val ink = if (tile.isInput || fill == CozyColors.Surface2) CozyColors.Text else CozyColors.TileText
     Box(Modifier.size(size).clip(shape).background(fill, shape), contentAlignment = Alignment.Center) {
         when {
             icon != null -> Image(icon, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
@@ -319,14 +322,14 @@ private fun Badge(tile: CatalogEntry, pkg: String?, images: TileImages, size: Dp
                 inputIcon(tile),
                 contentDescription = null,
                 modifier = Modifier.size(size * 0.5f),
-                colorFilter = ColorFilter.tint(CozyColors.Text),
+                colorFilter = ColorFilter.tint(ink),
             )
             else -> Text(
                 text = monogram(tile.name),
                 fontFamily = Nunito,
                 fontWeight = FontWeight.Black,
                 fontSize = letterSize.tx,
-                color = CozyColors.Text,
+                color = ink,
             )
         }
     }
@@ -341,7 +344,7 @@ private fun TileName(name: String, style: TileStyle, modifier: Modifier = Modifi
         fontWeight = if (style == TileStyle.SMALL) FontWeight.ExtraBold else FontWeight.Black,
         fontSize = style.nameSize.tx,
         letterSpacing = if (style == TileStyle.SMALL) 0.tx else (-0.2).tx,
-        color = CozyColors.Text,
+        color = if (style == TileStyle.SMALL) CozyColors.Text else CozyColors.TileText,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
     )

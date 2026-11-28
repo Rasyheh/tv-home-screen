@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.rabuaysheh.tvcozyui.prayer.LookSetting
 import com.rabuaysheh.tvcozyui.prayer.Prayer
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -18,6 +19,8 @@ data class CozySettings(
     val accent: Int = 0,
     val alerts: Set<Prayer> = Prayer.entries.toSet(),
     val adhanButton: Boolean = true,
+    /** v2: day/night look. AUTO = night from Maghrib until sunrise. */
+    val look: LookSetting = LookSetting.AUTO,
 )
 
 /** Settings on disk (Jetpack DataStore, app-private). Read by the home screen and the alarm receivers. */
@@ -29,8 +32,11 @@ class SettingsStore(context: Context) {
             accent = prefs[ACCENT] ?: 0,
             alerts = prefs[ALERTS]?.let(::decodePrayers) ?: Prayer.entries.toSet(),
             adhanButton = prefs[ADHAN_BUTTON] ?: true,
+            look = prefs[LOOK]?.let { name -> LookSetting.entries.firstOrNull { it.name == name } } ?: LookSetting.AUTO,
         )
     }
+
+    suspend fun setLook(look: LookSetting) = store.edit { it[LOOK] = look.name }
 
     suspend fun current(): CozySettings = settings.first()
 
@@ -47,6 +53,7 @@ class SettingsStore(context: Context) {
         val ACCENT = intPreferencesKey("accent")
         val ALERTS = stringPreferencesKey("alerts")
         val ADHAN_BUTTON = booleanPreferencesKey("adhan_button")
+        val LOOK = stringPreferencesKey("look")
 
         // "FAJR,ASR"; an empty string means every alert is off. Unknown names are ignored.
         fun encodePrayers(set: Set<Prayer>): String = Prayer.entries.filter { it in set }.joinToString(",") { it.name }

@@ -125,13 +125,15 @@ fun BoxScope.CozyPanel(
                     .outsideRing(panelShape, CozyColors.Line, 2.px)
                     .then(
                         if (pointerInset != null) {
+                            val pointerLine = CozyColors.Line
+                            val pointerFill = CozyColors.Panel
                             Modifier.drawBehind {
                                 val side = pointerSize.toPx()
                                 val cx = size.width - pointerInset.toPx() - side / 2
                                 rotate(45f, pivot = Offset(cx, 0f)) {
                                     val topLeft = Offset(cx - side / 2, -side / 2)
-                                    drawRect(CozyColors.Line, topLeft - Offset(line2.toPx(), line2.toPx()), Size(side, side))
-                                    drawRect(CozyColors.Panel, topLeft, Size(side, side))
+                                    drawRect(pointerLine, topLeft - Offset(line2.toPx(), line2.toPx()), Size(side, side))
+                                    drawRect(pointerFill, topLeft, Size(side, side))
                                 }
                             }
                         } else {
