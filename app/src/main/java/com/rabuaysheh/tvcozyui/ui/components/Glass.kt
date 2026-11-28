@@ -152,3 +152,11 @@ fun Modifier.softShadow(shape: Shape, color: Color, blur: Dp, drop: Dp, layers: 
         }
     }
 }
+
+/**
+ * Rasheed's v2 ask: shadows centred and very subtle. A faint, even halo around [shape] (no drop, no
+ * direction) for panels and the prayer card. Static, so its one path clip costs nothing per frame.
+ */
+@Composable
+fun Modifier.subtleShadow(shape: Shape): Modifier =
+    softShadow(shape, Color.Black.copy(alpha = 0.16f), blur = 28.px, drop = 0.px, layers = 4)

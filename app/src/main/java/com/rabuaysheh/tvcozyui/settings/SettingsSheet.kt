@@ -1,5 +1,6 @@
 package com.rabuaysheh.tvcozyui.settings
 
+import com.rabuaysheh.tvcozyui.ui.components.subtleShadow
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
@@ -130,7 +131,7 @@ fun BoxScope.SettingsSheet(
             .fillMaxHeight()
             .width(SHEET_WIDTH.px)
             .graphicsLayer { translationX = slide.value * size.width }
-            .shadow(40.px, shape, clip = false, ambientColor = Color.Black, spotColor = Color.Black)
+            .subtleShadow(shape)
             .background(CozyColors.Panel, shape)
             .drawBehind { drawRect(edgeLine, size = size.copy(width = 2f)) }
             .padding(top = SafeArea.TOP.px, bottom = SafeArea.BOTTOM.px)
