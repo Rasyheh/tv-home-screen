@@ -1,5 +1,6 @@
 package com.rabuaysheh.tvcozyui
 
+import android.content.Intent
 import android.os.Bundle
 import android.util.Log
 import androidx.activity.ComponentActivity
@@ -9,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.lifecycleScope
 import com.rabuaysheh.tvcozyui.alert.AlertScheduler
@@ -23,6 +25,15 @@ import java.time.LocalDate
 import java.time.chrono.HijrahDate
 
 class MainActivity : ComponentActivity() {
+    /** Counts Home button presses that reach the running Cozy Home; the screen resets on each one. */
+    private val homePresses = mutableIntStateOf(0)
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        // singleTask: the Home button lands here instead of starting a new Cozy Home.
+        if (intent.hasCategory(Intent.CATEGORY_HOME)) homePresses.intValue++
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         logHijriCheck()
@@ -35,7 +46,7 @@ class MainActivity : ComponentActivity() {
                 Box(Modifier.fillMaxSize().background(CozyColors.Background))
             } else {
                 CozyTheme(accent = CozyColors.AccentOptions.getOrElse(current.accent) { CozyColors.AccentAmber }) {
-                    HomeScreen(settings = current, store = store)
+                    HomeScreen(settings = current, store = store, homePresses = homePresses.intValue)
                 }
             }
         }

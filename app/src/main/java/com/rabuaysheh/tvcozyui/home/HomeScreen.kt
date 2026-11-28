@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -78,7 +79,10 @@ private data class MenuTarget(val row: RowId, val tile: CatalogEntry, val anchor
 
 /** The cozy home screen, laid out on the hi-fi's 1920×1080 grid with its safe area. */
 @Composable
-fun HomeScreen(settings: CozySettings, store: SettingsStore) {
+fun HomeScreen(settings: CozySettings, store: SettingsStore, homePresses: Int = 0) {
+    // Phase 8: Cozy Home is the Home screen, so Back on it does nothing (there's nowhere to go back to).
+    // Registered first, so the panels' own Back handlers (Settings, picker, menu, Inputs) still win while open.
+    BackHandler(enabled = true) {}
     val calculator = remember { PrayerTimesCalculator() }
     val now by rememberRiyadhNow()
     val date = now.toLocalDate()
@@ -145,6 +149,16 @@ fun HomeScreen(settings: CozySettings, store: SettingsStore) {
             started = true
             focusTarget = RowId.WATCH to (tiles(RowId.WATCH).firstOrNull()?.key ?: ADD_KEY)
         }
+    }
+
+    // Phase 8: the Home button closes whatever is open and puts focus back on the first tile.
+    LaunchedEffect(homePresses) {
+        if (homePresses == 0 || !ready) return@LaunchedEffect
+        settingsOpen = false
+        inputsPanel = false
+        menu = null
+        pickerRow = null
+        focusTarget = RowId.WATCH to (tiles(RowId.WATCH).firstOrNull()?.key ?: ADD_KEY)
     }
 
     Box(Modifier.fillMaxSize().background(CozyColors.Background)) {
