@@ -251,7 +251,8 @@ fun AddTile(style: TileStyle, width: Dp, grow: Grow, modifier: Modifier = Modifi
         contentAlignment = Alignment.Center,
         modifier = modifier
             .size(width, style.height.px)
-            .cozyFocus(interaction, shape, grow = grow)
+            // No shadow: the tile is see-through, so a shadow under it would show inside it.
+            .cozyFocus(interaction, shape, shadow = false, grow = grow)
             // The focus ring replaces the line ring, as in the hi-fi.
             .then(if (focused) Modifier else Modifier.border(3.px, CozyColors.Line, shape))
             .semantics { contentDescription = "Add an app to this row" }
