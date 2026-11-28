@@ -15,7 +15,7 @@ It replaces the stock Google TV Home. Everything can be undone (see [Undo everyt
 | Package | `com.rabuaysheh.tvcozyui` |
 | Modules | `:prayer` (pure Kotlin, prayer maths + tests), `:app` (the launcher) |
 | Design | `docs/design/cozy-home-hifi.html` is the source of truth |
-| Docs | `docs/HANDOFF.md` (spec), `docs/PLAN.md` (phases, known issues) |
+| Docs | `docs/HANDOFF.md` (spec), `docs/PLAN.md` (phases, known issues), `docs/project-summary.md` (what we built), `docs/cheat-sheet.md` (every adb command), `docs/code-base-arch.md` (code and architecture) |
 
 ## Build (Windows, PowerShell)
 
