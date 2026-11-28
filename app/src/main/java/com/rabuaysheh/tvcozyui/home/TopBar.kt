@@ -34,6 +34,7 @@ import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.em
 import androidx.tv.material3.Text
+import com.rabuaysheh.tvcozyui.ui.components.Grow
 import com.rabuaysheh.tvcozyui.ui.components.cozyClickable
 import com.rabuaysheh.tvcozyui.ui.components.cozyFocus
 import com.rabuaysheh.tvcozyui.ui.components.rememberInteraction
@@ -70,7 +71,8 @@ fun TopBar(
             Spacer(Modifier.width((14 + 18).px))
             RoundButton(CozyIcons.Tv, "TV inputs", onInputs)
             Spacer(Modifier.width(18.px))
-            RoundButton(CozyIcons.Settings, "Settings", onSettings, Modifier.focusRequester(settingsRequester))
+            // Settings sits on the right safe-area line, so it grows leftwards.
+            RoundButton(CozyIcons.Settings, "Settings", onSettings, Modifier.focusRequester(settingsRequester), Grow.FROM_END)
         }
     }
 }
@@ -191,13 +193,19 @@ private fun Clock(time: LocalTime) {
 
 /** 76 px round surface button with a 34 px stroke icon; focus scales 1.10. */
 @Composable
-private fun RoundButton(icon: ImageVector, label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun RoundButton(
+    icon: ImageVector,
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    grow: Grow = Grow.CENTER,
+) {
     val interaction = rememberInteraction()
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
             .size(76.px)
-            .cozyFocus(interaction, CircleShape, scale = Focus.ROUND_BUTTON_SCALE)
+            .cozyFocus(interaction, CircleShape, scale = Focus.ROUND_BUTTON_SCALE, grow = grow)
             .background(CozyColors.Surface, CircleShape)
             .semantics { contentDescription = label }
             .cozyClickable(interaction, onClick),

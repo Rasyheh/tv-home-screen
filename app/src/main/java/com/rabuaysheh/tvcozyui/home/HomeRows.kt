@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -35,6 +36,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Text
 import com.rabuaysheh.tvcozyui.rows.monogram
+import com.rabuaysheh.tvcozyui.ui.components.Grow
 import com.rabuaysheh.tvcozyui.ui.components.cozyClickable
 import com.rabuaysheh.tvcozyui.ui.components.cozyFocus
 import com.rabuaysheh.tvcozyui.ui.components.rememberInteraction
@@ -68,6 +70,9 @@ class RowFocus(size: Int) {
 
 /**
  * One labelled row: app tiles then a "+" tile. A LazyRow, so Phase 5 can grow it past the screen edge.
+ * If the row is a little too long for its space, every tile shrinks evenly (like the hi-fi's flexbox)
+ * so the "+" ends on the safe-area line; below [MIN_SHRINK] it keeps full size and scrolls instead.
+ * [startsAtEdge] / [endsAtEdge]: the row's first / last tile sits on a safe-area line, so it grows inward.
  * [down] (if set) overrides where D-pad Down goes from a tile, given that tile's centre x.
  */
 @Composable
@@ -80,6 +85,8 @@ fun AppRow(
     onAdd: () -> Unit,
     modifier: Modifier = Modifier,
     bleedEnd: Dp = 0.dp,
+    startsAtEdge: Boolean = false,
+    endsAtEdge: Boolean = false,
     down: ((Float) -> FocusRequester)? = null,
 ) {
     Column(modifier) {
@@ -93,20 +100,44 @@ fun AppRow(
             color = CozyColors.TextMuted,
         )
         val bleedStart = 40.px
-        LazyRow(
-            modifier = Modifier.bleedHorizontally(bleedStart, bleedEnd),
-            contentPadding = PaddingValues(start = bleedStart, end = minOf(bleedEnd, 24.px)),
-            horizontalArrangement = Arrangement.spacedBy(28.px),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            itemsIndexed(apps, key = { _, app -> app }) { i, app ->
-                AppTile(app, style, Modifier.rowSlot(focus, i, down)) { onOpen(app) }
-            }
-            item(key = "+") {
-                AddTile(style, Modifier.rowSlot(focus, apps.size, down), onAdd)
+        val gap = 28.px
+        val tileW = style.width.px
+        val addW = style.addWidth.px
+        BoxWithConstraints {
+            val shrink = rowShrink(maxWidth, apps.size, tileW, addW, gap)
+            LazyRow(
+                modifier = Modifier.bleedHorizontally(bleedStart, bleedEnd),
+                contentPadding = PaddingValues(start = bleedStart, end = minOf(bleedEnd, 24.px)),
+                horizontalArrangement = Arrangement.spacedBy(gap),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                itemsIndexed(apps, key = { _, app -> app }) { i, app ->
+                    val grow = if (i == 0 && startsAtEdge) Grow.FROM_START else Grow.CENTER
+                    AppTile(app, style, tileW * shrink, grow, Modifier.rowSlot(focus, i, down)) { onOpen(app) }
+                }
+                item(key = "+") {
+                    val grow = when {
+                        endsAtEdge -> Grow.FROM_END
+                        apps.isEmpty() && startsAtEdge -> Grow.FROM_START
+                        else -> Grow.CENTER
+                    }
+                    AddTile(style, addW * shrink, grow, Modifier.rowSlot(focus, apps.size, down), onAdd)
+                }
             }
         }
     }
+}
+
+/** Smallest even shrink before a row scrolls instead (Phase 5's long rows). */
+private const val MIN_SHRINK = 0.85f
+
+/** 1 when the row fits; else the factor that makes tiles + "+" + gaps exactly fill [available]. */
+internal fun rowShrink(available: Dp, apps: Int, tileW: Dp, addW: Dp, gap: Dp): Float {
+    val widths = tileW * apps + addW
+    val needed = widths + gap * apps
+    if (needed <= available) return 1f
+    val factor = (available - gap * apps) / widths
+    return if (factor >= MIN_SHRINK) factor else 1f
 }
 
 private fun Modifier.rowSlot(focus: RowFocus, index: Int, down: ((Float) -> FocusRequester)?): Modifier =
@@ -138,13 +169,20 @@ private fun tileShape(style: TileStyle): Shape =
 
 /** App tile with no banner: tinted (big/pill) or surface (small), monogram badge + name. */
 @Composable
-fun AppTile(name: String, style: TileStyle, modifier: Modifier = Modifier, onClick: () -> Unit) {
+fun AppTile(
+    name: String,
+    style: TileStyle,
+    width: Dp,
+    grow: Grow,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
     val interaction = rememberInteraction()
     val shape = tileShape(style)
     val fill = if (style == TileStyle.SMALL) CozyColors.Surface else CozyColors.tintFor(name)
     val tile = modifier
-        .size(style.width.px, style.height.px)
-        .cozyFocus(interaction, shape)
+        .size(width, style.height.px)
+        .cozyFocus(interaction, shape, grow = grow)
         .background(fill, shape)
         .semantics { contentDescription = name }
         .cozyClickable(interaction, onClick)
@@ -205,15 +243,15 @@ private fun TileName(name: String, style: TileStyle) {
 
 /** The "+" tile ending every row: transparent, 3 px `line` ring inside, faint plus. */
 @Composable
-fun AddTile(style: TileStyle, modifier: Modifier = Modifier, onClick: () -> Unit) {
+fun AddTile(style: TileStyle, width: Dp, grow: Grow, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val interaction = rememberInteraction()
     val focused by interaction.collectIsFocusedAsState()
     val shape = tileShape(style)
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
-            .size(style.addWidth.px, style.height.px)
-            .cozyFocus(interaction, shape)
+            .size(width, style.height.px)
+            .cozyFocus(interaction, shape, grow = grow)
             // The focus ring replaces the line ring, as in the hi-fi.
             .then(if (focused) Modifier else Modifier.border(3.px, CozyColors.Line, shape))
             .semantics { contentDescription = "Add an app to this row" }

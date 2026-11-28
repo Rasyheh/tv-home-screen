@@ -82,6 +82,8 @@ fun HomeScreen(accentIndex: Int, onAccentChange: (Int) -> Unit) {
                 onOpen = { toast.show("Opening $it…") },
                 onAdd = { toast.show("Adding apps comes in Phase 5") },
                 bleedEnd = SafeArea.SIDES.px,
+                startsAtEdge = true,
+                endsAtEdge = true,
                 // Down from Watch together always lands in Kids corner, on the nearest tile (hi-fi D-pad).
                 down = { x -> kids.nearest(x) },
             )
@@ -95,6 +97,7 @@ fun HomeScreen(accentIndex: Int, onAccentChange: (Int) -> Unit) {
                     onOpen = { toast.show("Opening $it…") },
                     onAdd = { toast.show("Adding apps comes in Phase 5") },
                     bleedEnd = 32.px,
+                    startsAtEdge = true,
                 )
                 AppRow(
                     label = "Around the house",

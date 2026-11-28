@@ -15,6 +15,7 @@ import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
@@ -26,9 +27,14 @@ import com.rabuaysheh.tvcozyui.ui.theme.Focus
 import com.rabuaysheh.tvcozyui.ui.theme.LocalAccent
 import com.rabuaysheh.tvcozyui.ui.theme.px
 
+/** Which way a focused item grows. Items on a safe-area edge grow away from it, so nothing crosses it. */
+enum class Grow { CENTER, FROM_START, FROM_END }
+
 /**
  * The hi-fi focus look, as one modifier: grows to [scale], draws a [ringWidth] ring *outside* [shape]
  * (like CSS `box-shadow: 0 0 0 5px`), and a soft shadow, only while focused.
+ * [grow] FROM_START / FROM_END pins the item's left / right side and nudges it in by the ring width,
+ * so an item sitting on the safe-area line keeps its ring inside the line.
  * Put it after the size and before the background. Pass the same [interactionSource] to [clickable].
  */
 @Composable
@@ -39,6 +45,7 @@ fun Modifier.cozyFocus(
     ringColor: Color = LocalAccent.current,
     ringWidth: Dp = Focus.RING_PX.px,
     shadow: Boolean = true,
+    grow: Grow = Grow.CENTER,
 ): Modifier {
     val focused by interactionSource.collectIsFocusedAsState()
     val current by animateFloatAsState(
@@ -47,11 +54,24 @@ fun Modifier.cozyFocus(
         label = "focusScale",
     )
     val shadowPx = Focus.SHADOW_PX.px
+    val pivotX = when (grow) {
+        Grow.CENTER -> 0.5f
+        Grow.FROM_START -> 0f
+        Grow.FROM_END -> 1f
+    }
+    val nudge = when (grow) {
+        Grow.CENTER -> 0f
+        Grow.FROM_START -> 1f
+        Grow.FROM_END -> -1f
+    }
     return this
         .zIndex(if (focused) 1f else 0f)
         .graphicsLayer {
             scaleX = current
             scaleY = current
+            transformOrigin = TransformOrigin(pivotX, 0.5f)
+            val progress = if (scale == 1f) 0f else (current - 1f) / (scale - 1f)
+            translationX = nudge * ringWidth.toPx() * progress
         }
         .then(
             if (focused && shadow) {
