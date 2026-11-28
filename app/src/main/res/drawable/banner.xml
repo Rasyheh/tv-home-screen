@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 320x180 TV banner (16:9): amber house with a lit window on the cozy brown ground. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp"
+    android:height="180dp"
+    android:viewportWidth="320"
+    android:viewportHeight="180">
+    <path android:fillColor="#231B16" android:pathData="M0,0h320v180h-320z" />
+    <!-- roof -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M110,92 L160,50 L210,92"
+        android:strokeColor="#F2B66D"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="10" />
+    <!-- walls -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M124,84 L124,136 L196,136 L196,84"
+        android:strokeColor="#F2B66D"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="10" />
+    <!-- warm window -->
+    <path android:fillColor="#F2B66D" android:pathData="M149,100h22v22h-22z" />
+</vector>
