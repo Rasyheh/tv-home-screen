@@ -105,9 +105,10 @@ fun AppRow(
         val addW = style.addWidth.px
         BoxWithConstraints {
             val shrink = rowShrink(maxWidth, apps.size, tileW, addW, gap)
+            val contentEnd = minOf(bleedEnd, 24.px)
             LazyRow(
-                modifier = Modifier.bleedHorizontally(bleedStart, bleedEnd),
-                contentPadding = PaddingValues(start = bleedStart, end = minOf(bleedEnd, 24.px)),
+                modifier = Modifier.bleedHorizontally(bleedStart, bleedEnd, contentEnd),
+                contentPadding = PaddingValues(start = bleedStart, end = contentEnd),
                 horizontalArrangement = Arrangement.spacedBy(gap),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -149,9 +150,10 @@ private fun Modifier.rowSlot(focus: RowFocus, index: Int, down: ((Float) -> Focu
 /**
  * Lets a lazy row draw (and so show the focus ring, scale and shadow) a little past its own edges:
  * it is measured wider by [start] + [end] and shifted left by [start], while taking its normal width.
- * Pair it with the same content padding so tiles stay where the design puts them.
+ * Pair it with the same start padding so tiles stay where the design puts them. It reports the tiles'
+ * own width (without the paddings), so a short row can be lined up against an edge.
  */
-private fun Modifier.bleedHorizontally(start: Dp, end: Dp): Modifier = layout { measurable, constraints ->
+private fun Modifier.bleedHorizontally(start: Dp, end: Dp, contentEnd: Dp): Modifier = layout { measurable, constraints ->
     val s = start.roundToPx()
     val extra = s + end.roundToPx()
     val placeable = measurable.measure(
@@ -160,7 +162,8 @@ private fun Modifier.bleedHorizontally(start: Dp, end: Dp): Modifier = layout { 
             maxWidth = if (constraints.hasBoundedWidth) constraints.maxWidth + extra else constraints.maxWidth,
         ),
     )
-    layout((placeable.width - extra).coerceAtLeast(0), placeable.height) { placeable.place(-s, 0) }
+    val width = (placeable.width - s - contentEnd.roundToPx()).coerceIn(constraints.minWidth, constraints.maxWidth)
+    layout(width, placeable.height) { placeable.place(-s, 0) }
 }
 
 @Composable
