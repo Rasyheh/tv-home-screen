@@ -54,8 +54,24 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        stayOpaque()
         // Opening Home is a good moment to make sure the next prayer alarm is set.
         lifecycleScope.launch { AlertScheduler.reschedule(this@MainActivity) }
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) stayOpaque()
+    }
+
+    /**
+     * Home-freeze fix: on this TV something flags Cozy Home as translucent at runtime. Android 11
+     * always layers Home under other apps, so a translucent Home leaves the paused app (YouTube,
+     * Hydra...) drawn on top, frozen. Telling the system we're opaque makes it hide the app behind.
+     * A no-op when we're already opaque.
+     */
+    private fun stayOpaque() {
+        setTranslucent(false)
     }
 
     /** Phase 3 follow-up: confirm the TV's HijrahDate (Umm al-Qura) agrees with the JVM's. Read with logcat. */
