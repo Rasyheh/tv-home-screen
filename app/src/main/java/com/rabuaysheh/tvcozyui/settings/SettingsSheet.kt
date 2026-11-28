@@ -74,6 +74,9 @@ import com.rabuaysheh.tvcozyui.ui.theme.tx
 /** Accent options, in the hi-fi's order. */
 val AccentNames = listOf("Amber", "Coral", "Sage", "Sky")
 
+/** The Photos USB row's second line, e.g. "Connected · CozyPhotos · 48 photos", with a green dot when connected. */
+data class PhotosStatus(val text: String, val connected: Boolean)
+
 /** Everything the sheet can ask for; HomeScreen saves it and shows the toasts. */
 interface SettingsActions {
     fun accent(index: Int)
@@ -97,6 +100,7 @@ fun BoxScope.SettingsSheet(
     settings: CozySettings,
     today: DayPrayers,
     version: String,
+    photos: PhotosStatus,
     actions: SettingsActions,
 ) {
     BackHandler(enabled = visible, onBack = actions::close)
@@ -197,7 +201,7 @@ fun BoxScope.SettingsSheet(
                 onClick = actions::photos,
                 label = "Photos USB",
                 right = { Chevron() },
-            ) { Lines("Photos USB", "Coming soon") }
+            ) { Lines("Photos USB", photos.text, dot = photos.connected) }
 
             PanelGroupLabel("TV")
             SettingsItem(
@@ -274,10 +278,14 @@ private fun SettingsItem(
 }
 
 @Composable
-private fun Lines(title: String, subtitle: String) {
+private fun Lines(title: String, subtitle: String, dot: Boolean = false) {
     Column(verticalArrangement = Arrangement.spacedBy(2.px)) {
         Text(title, fontFamily = Nunito, fontWeight = FontWeight.ExtraBold, fontSize = 26.tx, color = CozyColors.Text, maxLines = 1)
-        Text(subtitle, fontFamily = Nunito, fontWeight = FontWeight.SemiBold, fontSize = 19.tx, color = CozyColors.TextMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.px)) {
+            // `.pill-status i`: a 10 px "ok" dot before the text.
+            if (dot) Box(Modifier.size(10.px).background(CozyColors.Ok, CircleShape))
+            Text(subtitle, fontFamily = Nunito, fontWeight = FontWeight.SemiBold, fontSize = 19.tx, color = CozyColors.TextMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
     }
 }
 

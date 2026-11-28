@@ -40,6 +40,9 @@ import com.rabuaysheh.tvcozyui.alert.AlertScheduler
 import com.rabuaysheh.tvcozyui.data.CozySettings
 import com.rabuaysheh.tvcozyui.data.LayoutStore
 import com.rabuaysheh.tvcozyui.data.SettingsStore
+import com.rabuaysheh.tvcozyui.photos.PhotoSlideshowState
+import com.rabuaysheh.tvcozyui.photos.PhotoSource
+import com.rabuaysheh.tvcozyui.photos.rememberPhotoSlideshow
 import com.rabuaysheh.tvcozyui.prayer.Prayer
 import com.rabuaysheh.tvcozyui.prayer.PrayerTimesCalculator
 import com.rabuaysheh.tvcozyui.rows.Catalog
@@ -50,6 +53,7 @@ import com.rabuaysheh.tvcozyui.rows.RowId
 import com.rabuaysheh.tvcozyui.rows.TileImages
 import com.rabuaysheh.tvcozyui.rows.TileKey
 import com.rabuaysheh.tvcozyui.settings.AccentNames
+import com.rabuaysheh.tvcozyui.settings.PhotosStatus
 import com.rabuaysheh.tvcozyui.settings.SettingsActions
 import com.rabuaysheh.tvcozyui.settings.SettingsSheet
 import com.rabuaysheh.tvcozyui.ui.components.CozyPanel
@@ -103,6 +107,7 @@ fun HomeScreen(settings: CozySettings, store: SettingsStore) {
     }
 
     val toast = rememberToastState()
+    val slideshow = rememberPhotoSlideshow(now)
     var settingsOpen by remember { mutableStateOf(false) }
     // Leaving Home (an app, an input) closes Settings, so coming back lands on the home screen.
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { settingsOpen = false }
@@ -155,7 +160,7 @@ fun HomeScreen(settings: CozySettings, store: SettingsStore) {
                 inputsRequester = inputsRequester,
             )
             Spacer(Modifier.height(30.px))
-            PhotoFrame()
+            PhotoFrame(slideshow)
             Spacer(Modifier.height(34.px))
             if (ready) {
                 val kids = rowFocus.getValue(RowId.KIDS)
@@ -333,6 +338,7 @@ fun HomeScreen(settings: CozySettings, store: SettingsStore) {
             settings = settings,
             today = today,
             version = remember { appVersion(context) },
+            photos = photosStatus(slideshow),
             actions = object : SettingsActions {
                 override fun accent(index: Int) {
                     scope.launch { store.setAccent(index) }
@@ -357,7 +363,10 @@ fun HomeScreen(settings: CozySettings, store: SettingsStore) {
                         toast.show("Test alert in 10 s · open a show now")
                     }
                 }
-                override fun photos() = toast.show("Family photos come in the next update")
+                override fun photos() {
+                    slideshow.rescanAndNext()
+                    toast.show("Rescanning the USB drive…")
+                }
                 override fun systemSettings() {
                     runCatching {
                         context.startActivity(Intent(android.provider.Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -452,6 +461,17 @@ private fun PackageChanges(onChange: () -> Unit) {
         }
         ContextCompat.registerReceiver(context, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
         onDispose { context.unregisterReceiver(receiver) }
+    }
+}
+
+private fun photosStatus(s: PhotoSlideshowState): PhotosStatus = when (s.source) {
+    null -> PhotosStatus("Looking for the USB drive…", connected = false)
+    PhotoSource.NoPermission -> PhotosStatus("Photo access is off for Cozy Home", connected = false)
+    PhotoSource.NoDrive -> PhotosStatus("No USB drive · plug one in with a CozyPhotos folder", connected = false)
+    PhotoSource.Empty -> PhotosStatus("Connected · no photos in CozyPhotos", connected = true)
+    is PhotoSource.Ready -> {
+        val n = s.count
+        PhotosStatus("Connected · CozyPhotos · $n ${if (n == 1) "photo" else "photos"}", connected = true)
     }
 }
 

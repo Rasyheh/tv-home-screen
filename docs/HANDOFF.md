@@ -166,7 +166,7 @@ Simple stroke icons (no emoji), 2 px stroke, round caps: TV/input, settings gear
 ### Photos
 - Source: folder `CozyPhotos`  at the root of a **USB drive** plugged into the TV, found via `StorageManager` volumes; rescan on mount/unmount.
 - Needs `READ_EXTERNAL_STORAGE` (read-only, granted once). Fallback if TCL blocks direct reads: the system folder picker.
-- Plain slideshow carousel: crossfade every ~10 minutes, no zoom; downscale large photos to save RAM.
+- Plain slideshow: 1 s crossfade every 5 minutes, no zoom. Each photo sits whole (resize to fit) in a 604×340 16:9 box with 20 px corners, centred between caption and dots, over the night scene; decoded at its size in the box. Subtitle = EXIF date.
 - No drive / empty folder → the hi-fi's night-scene placeholder.
 - Caption: kicker FAMILY MOMENTS + title from the **file name**: `trip-awesome-jordan.jpeg` → "Trip Awesome Jordan" (drop extension, `-`/`_` → spaces, capitalize every word). Camera-style names (`IMG_2034`) get no title.
 
