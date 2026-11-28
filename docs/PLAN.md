@@ -142,6 +142,10 @@ Each phase: Claude Code shows its plan → Rasheed approves → build → test �
 - Repo: **private**, `G:\Code\tv-home-screen` (local git repo created 2026-11-26), GitHub name `tv-home-screen`.
 - Settings and Inputs screens: **mocked first** in the hi-fi style → `docs/design/cozy-home-settings-inputs.html`.
 
+## Known issues (fix later)
+1. **Kids corner crosses the left safe line when scrolled** (found 2026-11-28, Phase 7 testing). After the row scrolls (focus moved right past the first tiles), the first visible pill (e.g. Hungry Shark) starts at about x = 58 px, ~40 px left of the 96 px safe line. Comes from the Phase 5 row scrolling (`AppRow` / `RowShrink`), not the photos. Fix: keep scrolled rows clipped/aligned to the safe line, then re-check with the real remote.
+2. **Memory hour with Cozy Home in front not done yet.** Phase 7 run: 94–98 MB PSS in front, 41–47 MB flat in the background (TV was on the IPTV app for most of the hour). Re-run a full hour in front when the TV is free.
+
 ## Open questions
 1. ~~Adhan audio~~ → decided: Sheikh Ibrahim Al-Madani (رحمه الله), Masjid al-Haram, official "شؤون الأئمة والمؤذنين" channel. `adhan_fajr.mp3` = first Fajr adhan, 1 Rajab 1446 (youtube.com/watch?v=cv8qarn65og); `adhan.mp3` = Asr adhan, 4 Ramadan 1446 (youtube.com/watch?v=HEUk-Zgw7QE). Rasheed saves both MP3s himself (personal use, never committed). Button reads **"Play Adhan"**; plays in full unless Dismissed.
 2. ~~Photo change interval~~ → decided: every 5 minutes; captions keep each word's rest as typed (`trip-to-USA` → "Trip To USA"); subtitle is the EXIF date.
