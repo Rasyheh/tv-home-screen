@@ -13,7 +13,17 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.gestures.BringIntoViewSpec
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.platform.LocalDensity
+import com.rabuaysheh.tvcozyui.ui.theme.Focus
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -101,6 +111,7 @@ class RowFocus {
  * [down] (if set) overrides where D-pad Down goes from a tile, given that tile's centre x.
  * [focusKey]: a tile that should take focus now (after a move, add or menu close); [onFocused] clears it.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun AppRow(
     label: String,
@@ -146,9 +157,31 @@ fun AppRow(
         BoxWithConstraints {
             val shrink = rowShrink(maxWidth, tiles.size, tileW, addW, gap)
             val contentEnd = minOf(bleedEnd, 24.px)
+            // v2 Kids corner fix: once a row has scrolled, tiles slid into the 40 px bleed strip would show
+            // past the left safe line. So a scrolled row is clipped at that line, and a newly focused tile
+            // is scrolled to land with its whole ring and 1.08 growth inside it.
+            val scrolled by remember(listState) {
+                derivedStateOf { listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0 }
+            }
+            val growRoom = tileW * ((Focus.SCALE - 1f) / 2f) + Focus.RING_PX.px + 4.px
+            val density = LocalDensity.current
+            val bringSpec = remember(density, bleedStart, contentEnd, growRoom) {
+                with(density) { SafeLineBringIntoView((bleedStart + growRoom).toPx(), (contentEnd + growRoom).toPx()) }
+            }
+            CompositionLocalProvider(LocalBringIntoViewSpec provides bringSpec) {
             LazyRow(
                 state = listState,
-                modifier = Modifier.bleedHorizontally(bleedStart, bleedEnd, contentEnd),
+                modifier = Modifier
+                    .bleedHorizontally(bleedStart, bleedEnd, contentEnd)
+                    .drawWithContent {
+                        if (scrolled) {
+                            clipRect(left = bleedStart.toPx(), top = -size.height, right = size.width * 3f, bottom = size.height * 2f) {
+                                this@drawWithContent.drawContent()
+                            }
+                        } else {
+                            drawContent()
+                        }
+                    },
                 contentPadding = PaddingValues(start = bleedStart, end = contentEnd),
                 horizontalArrangement = Arrangement.spacedBy(gap),
                 verticalAlignment = Alignment.CenterVertically,
@@ -176,6 +209,24 @@ fun AppRow(
                     AddTile(style, addW * shrink, grow, Modifier.rowSlot(focus, ADD_KEY, down), onAdd)
                 }
             }
+            }
+        }
+    }
+}
+
+/**
+ * Scrolls a focused tile so it sits at least [lead] px from the row's start (the bleed strip plus room
+ * for the ring and growth) and [trail] px from its end, instead of just barely inside the row.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+private class SafeLineBringIntoView(private val lead: Float, private val trail: Float) : BringIntoViewSpec {
+    override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float {
+        val start = offset - lead
+        val end = offset + size - (containerSize - trail)
+        return when {
+            start < 0f -> start
+            end > 0f -> minOf(end, start)
+            else -> 0f
         }
     }
 }
