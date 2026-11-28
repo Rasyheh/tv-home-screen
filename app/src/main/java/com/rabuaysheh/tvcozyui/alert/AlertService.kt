@@ -75,9 +75,13 @@ class AlertService : Service() {
         return START_NOT_STICKY
     }
 
-    /** The Adhan file in our own app folder (no storage permission), or null to hide the button. */
+    /**
+     * The Adhan file in `/sdcard/CozyHome/` (copied there with `adb push`, replaceable without a rebuild;
+     * reading it needs READ_EXTERNAL_STORAGE), or null to hide the button.
+     */
+    @Suppress("DEPRECATION")
     private fun adhanFile(prayer: Prayer): File? {
-        val dir = getExternalFilesDir(null) ?: return null
+        val dir = File(android.os.Environment.getExternalStorageDirectory(), ADHAN_DIR)
         val fajr = File(dir, AdhanFiles.FAJR)
         val main = File(dir, AdhanFiles.MAIN)
         val name = AdhanFiles.pick(prayer, hasFajr = fajr.isFile, hasMain = main.isFile) ?: return null
@@ -120,6 +124,7 @@ class AlertService : Service() {
     companion object {
         private const val CHANNEL = "prayer_alert"
         private const val NOTIFICATION_ID = 6
+        private const val ADHAN_DIR = "CozyHome"
 
         fun start(context: Context, prayer: Prayer, time: Instant, test: Boolean) {
             val intent = Intent(context, AlertService::class.java)

@@ -26,9 +26,6 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         logHijriCheck()
-        // Creates /sdcard/Android/data/<pkg>/files so the Adhan MP3s can be copied there with adb push
-        // (adb can't create an app's folder itself on Android 11).
-        getExternalFilesDir(null)
         val store = SettingsStore(this)
         setContent {
             // Wait for the saved settings (a few ms) so the accent doesn't flash amber first.

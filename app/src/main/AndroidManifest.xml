@@ -6,8 +6,10 @@
          FOREGROUND_SERVICE (+ the media-playback type, which only newer Android checks): keeps the card
            and the Adhan alive while they're on screen; the service stops right after.
          RECEIVE_BOOT_COMPLETED: set the next prayer alarm again after the TV restarts.
-         No storage permission: the Adhan MP3s live in our own app folder. -->
+         READ_EXTERNAL_STORAGE: read-only, to play the Adhan MP3s from /sdcard/CozyHome/ (TCL blocks
+           adb from the app's own folder). Phase 7 needs it anyway for the USB photos. No write access. -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
