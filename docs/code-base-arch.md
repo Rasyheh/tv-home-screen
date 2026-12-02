@@ -162,9 +162,9 @@ RescheduleReceiver: BOOT_COMPLETED, TIME_SET, TIMEZONE_CHANGED, MY_PACKAGE_REPLA
 
 ### 4.6 `settings/` and `data/`
 - `SettingsSheet.kt`: slides in from the right. Groups: **Look** (accent swatches, Day and night look: Auto / Always day / Always night,
-  Preview the day), **Prayer alerts · Riyadh, Umm al-Qura** (one switch per prayer, Show Play Adhan, Test alert), **Family photos**
+  Preview the day), **Prayer alerts · Riyadh, Umm al-Qura** (one switch per prayer, Play Adhan automatically chips per prayer (0.8.0), Test alert), **Family photos**
   (Photos USB status + rescan), **TV** (System settings, version). Talks to `HomeScreen` through the `SettingsActions` interface.
-- `data/SettingsStore.kt`: DataStore `settings`. `CozySettings(accent = 0, alerts = all five, adhanButton = true, look = AUTO)`.
+- `data/SettingsStore.kt`: DataStore `settings`. `CozySettings(accent = 0, alerts = all five, autoAdhan = all five, look = AUTO)` (0.8.0 dropped `adhanButton`).
   Read by the home screen **and** the alarm receivers/service (`current()`).
 - `data/LayoutStore.kt`: DataStore `home_layout`. No saved version → `HomeLayout.STARTING`. Each edit writes the whole (tiny) layout.
 - Both are app-private Preferences DataStores: they survive reboots and updates, and are wiped by `adb uninstall`.

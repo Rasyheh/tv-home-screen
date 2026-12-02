@@ -19,9 +19,15 @@ import java.io.File
  * 3. Play the file in full; [stop] (Dismiss) ends it early.
  * 4. Release audio focus (players resume by themselves) and send Play **only if we sent Pause**,
  *    so a show that was already paused stays paused.
+ * [onStarted] gets the file's length in ms once the sound actually starts (for the card's countdown).
  * [onDone] runs once, on the main thread, when the Adhan ends by itself or fails.
  */
-class AdhanPlayer(context: Context, private val file: File, private val onDone: () -> Unit) {
+class AdhanPlayer(
+    context: Context,
+    private val file: File,
+    private val onStarted: (lengthMs: Long) -> Unit,
+    private val onDone: () -> Unit,
+) {
     private val audio = context.getSystemService(AudioManager::class.java)
     private val main = Handler(Looper.getMainLooper())
     private val attributes = AudioAttributes.Builder()
@@ -82,7 +88,8 @@ class AdhanPlayer(context: Context, private val file: File, private val onDone: 
                 start()
             }
         }.onFailure { Log.w(AlertScheduler.TAG, "Adhan: can't play ${file.name}", it) }.getOrNull()
-        if (player == null) finishOnce()
+        val started = player
+        if (started == null) finishOnce() else onStarted(started.duration.toLong().coerceAtLeast(0))
     }
 
     /** Stops the Adhan (Dismiss, or the card closing) and gives the show back. Safe to call twice. */
