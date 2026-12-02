@@ -1,0 +1,3 @@
+    versionCode=8 minSdk=30 targetSdk=34
+    versionName=0.7.0
+    signatures=PackageSignatures{8119613 version:2, signatures:[82734c19], past signatures:[]}
