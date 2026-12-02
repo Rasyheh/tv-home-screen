@@ -80,3 +80,25 @@ object AdhanFiles {
         else -> null
     }
 }
+
+/**
+ * How the alert card opens (0.8.0): with the Adhan already playing ([autoPlay]), with a "Play Adhan"
+ * button, or as a card only when there is no Adhan file at all.
+ */
+data class AdhanPlan(val file: String?, val autoPlay: Boolean) {
+    companion object {
+        /** [auto] = the prayers whose "Play Adhan automatically" switch is on. */
+        fun of(prayer: Prayer, auto: Set<Prayer>, hasFajr: Boolean, hasMain: Boolean): AdhanPlan {
+            val file = AdhanFiles.pick(prayer, hasFajr, hasMain)
+            return AdhanPlan(file, autoPlay = file != null && prayer in auto)
+        }
+    }
+}
+
+/** The card's "Adhan ends in 3:12" time: minutes and seconds left, rounded up, never below 0:00. */
+object AdhanCountdown {
+    fun label(remainingMs: Long): String {
+        val s = ((remainingMs.coerceAtLeast(0) + 999) / 1000)
+        return "${s / 60}:${(s % 60).toString().padStart(2, '0')}"
+    }
+}

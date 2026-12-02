@@ -118,4 +118,27 @@ class PrayerAlertsTest {
         // None: button hidden.
         assertNull(AdhanFiles.pick(Prayer.MAGHRIB, hasFajr = false, hasMain = false))
     }
+
+    @Test
+    fun adhanPlanAutoPlaysOnlyWhenSwitchedOnAndAFileExists() {
+        // All switches on (the default): Fajr plays its own file by itself.
+        assertEquals(AdhanPlan(AdhanFiles.FAJR, autoPlay = true), AdhanPlan.of(Prayer.FAJR, all, hasFajr = true, hasMain = true))
+        assertEquals(AdhanPlan(AdhanFiles.MAIN, autoPlay = true), AdhanPlan.of(Prayer.ISHA, all, hasFajr = true, hasMain = true))
+        // No Fajr file: Fajr falls back to adhan.mp3, still automatic.
+        assertEquals(AdhanPlan(AdhanFiles.MAIN, autoPlay = true), AdhanPlan.of(Prayer.FAJR, all, hasFajr = false, hasMain = true))
+        // Switched off for Asr: the card opens with the Play Adhan button instead.
+        assertEquals(AdhanPlan(AdhanFiles.MAIN, autoPlay = false), AdhanPlan.of(Prayer.ASR, all - Prayer.ASR, hasFajr = true, hasMain = true))
+        // No file at all: card only, never auto.
+        assertEquals(AdhanPlan(null, autoPlay = false), AdhanPlan.of(Prayer.DHUHR, all, hasFajr = false, hasMain = false))
+    }
+
+    @Test
+    fun adhanCountdownLabel() {
+        assertEquals("3:12", AdhanCountdown.label(191_200))
+        assertEquals("3:12", AdhanCountdown.label(192_000))
+        assertEquals("0:01", AdhanCountdown.label(1))
+        assertEquals("0:00", AdhanCountdown.label(0))
+        assertEquals("0:00", AdhanCountdown.label(-500))
+        assertEquals("10:05", AdhanCountdown.label(605_000))
+    }
 }
