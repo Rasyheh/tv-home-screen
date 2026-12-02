@@ -26,7 +26,7 @@ import java.io.File
 import java.time.ZonedDateTime
 
 /**
- * The family-photo slideshow: scans the USB drive, picks the photo for this 5-minute slot, and
+ * The family-photo slideshow: scans the USB drive, picks the photo for this slot (every 3–30 min), and
  * decodes it to fit the photo box. Holds one photo; during the crossfade the frame keeps the
  * previous one too, so at most two bitmaps live at a time.
  */
@@ -58,10 +58,14 @@ class PhotoSlideshowState internal constructor() {
     }
 
     val count: Int get() = (source as? PhotoSource.Ready)?.names?.size ?: 0
+
+    /** "Change photo every" (Settings), for the hint text. */
+    var everyMinutes by mutableIntStateOf(Slideshow.INTERVAL_MINUTES)
+        internal set
 }
 
 @Composable
-fun rememberPhotoSlideshow(now: ZonedDateTime): PhotoSlideshowState {
+fun rememberPhotoSlideshow(now: ZonedDateTime, everyMinutes: Int = Slideshow.INTERVAL_MINUTES): PhotoSlideshowState {
     val context = LocalContext.current
     val state = remember { PhotoSlideshowState() }
     val scanner = remember { PhotoScanner(context) }
@@ -75,7 +79,8 @@ fun rememberPhotoSlideshow(now: ZonedDateTime): PhotoSlideshowState {
         delay(LATE_RESCAN_MS)
         state.lateRescan++
     }
-    val slot = Slideshow.slot(now.toLocalTime())
+    state.everyMinutes = everyMinutes
+    val slot = Slideshow.slot(now.toLocalTime(), everyMinutes)
     LaunchedEffect(state.rescan, state.lateRescan, slot) {
         val fresh = withContext(Dispatchers.IO) { scanner.scan() }
         if (fresh != state.source) state.source = fresh

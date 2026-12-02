@@ -56,7 +56,6 @@ import com.rabuaysheh.tvcozyui.photos.Photo
 import com.rabuaysheh.tvcozyui.photos.PhotoCaption
 import com.rabuaysheh.tvcozyui.photos.PhotoSlideshowState
 import com.rabuaysheh.tvcozyui.photos.PhotoSource
-import com.rabuaysheh.tvcozyui.photos.Slideshow
 import com.rabuaysheh.tvcozyui.prayer.HouseMood
 import com.rabuaysheh.tvcozyui.ui.components.glass
 import com.rabuaysheh.tvcozyui.ui.theme.CozyColors
@@ -99,7 +98,7 @@ private fun PhotoCard(slideshow: PhotoSlideshowState, modifier: Modifier) {
     val content: FrameContent = if (photo != null) {
         FrameContent.Picture(photo)
     } else {
-        FrameContent.Empty(placeholderSubtitle(slideshow.source, slideshow.unreadable))
+        FrameContent.Empty(placeholderSubtitle(slideshow.source, slideshow.unreadable, slideshow.everyMinutes))
     }
     val (pages, page) = if (photo != null) slideshow.dots else (0 to 0)
     Box(modifier.glass(shape).clip(shape)) {
@@ -229,12 +228,12 @@ private const val CROSSFADE_MS = 1000
 private const val PLACEHOLDER_TITLE = "Your family photos go here"
 
 /** The hint under the title: what to do to get photos on screen. */
-private fun placeholderSubtitle(source: PhotoSource?, unreadable: Boolean): String = when {
+private fun placeholderSubtitle(source: PhotoSource?, unreadable: Boolean, every: Int): String = when {
     unreadable -> "Couldn't open the photos in CozyPhotos"
     source is PhotoSource.NoDrive -> "Plug in the photos USB"
     source is PhotoSource.Empty -> "Add photos to CozyPhotos"
     source is PhotoSource.NoPermission -> "Photo access is off for Cozy Home"
-    else -> "Slideshow from the photos folder · changes every ${Slideshow.INTERVAL_MINUTES} minutes"
+    else -> "Slideshow from the photos folder · changes every $every minutes"
 }
 
 /** Up to 5 dots, 10 px; the current one a 28 px pill. No pill behind them. */

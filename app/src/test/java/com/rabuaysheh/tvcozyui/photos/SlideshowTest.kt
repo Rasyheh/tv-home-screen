@@ -25,6 +25,15 @@ class SlideshowTest {
         assertEquals(287, Slideshow.slot(LocalTime.of(23, 59)))
     }
 
+    @Test fun intervalIsASetting() {
+        assertEquals(20, Slideshow.slot(LocalTime.of(1, 0), 3))
+        assertEquals(12, Slideshow.slot(LocalTime.of(1, 0), 5))
+        assertEquals(6, Slideshow.slot(LocalTime.of(1, 0), 10))
+        assertEquals(2, Slideshow.slot(LocalTime.of(1, 0), 30))
+        // Anything else falls back to 5 minutes.
+        assertEquals(12, Slideshow.slot(LocalTime.of(1, 0), 7))
+    }
+
     @Test fun indexWrapsAndSkips() {
         assertEquals(0, Slideshow.index(0, 7, 0))
         assertEquals(2, Slideshow.index(5, 7, 0))

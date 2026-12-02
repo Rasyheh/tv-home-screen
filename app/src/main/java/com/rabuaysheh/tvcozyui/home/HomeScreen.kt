@@ -118,7 +118,7 @@ fun HomeScreen(settings: CozySettings, store: SettingsStore, homePresses: Int = 
     }
 
     val toast = rememberToastState()
-    val slideshow = rememberPhotoSlideshow(now)
+    val slideshow = rememberPhotoSlideshow(now, settings.photoEvery)
     var settingsOpen by remember { mutableStateOf(false) }
     // Leaving Home (an app, an input) closes Settings, so coming back lands on the home screen.
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { settingsOpen = false }
@@ -428,6 +428,10 @@ fun HomeScreen(settings: CozySettings, store: SettingsStore, homePresses: Int = 
                         AlertScheduler.scheduleTest(context)
                         toast.show("Test alert in 10 s · open a show now")
                     }
+                }
+                override fun photoEvery(minutes: Int) {
+                    scope.launch { store.setPhotoEvery(minutes) }
+                    toast.show("New photo every $minutes minutes")
                 }
                 override fun photos() {
                     slideshow.rescanAndNext()
