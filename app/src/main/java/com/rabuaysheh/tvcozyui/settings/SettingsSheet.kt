@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -30,6 +31,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -87,7 +90,7 @@ data class PhotosStatus(val text: String, val connected: Boolean)
 interface SettingsActions {
     fun accent(index: Int)
     fun alert(prayer: Prayer, on: Boolean)
-    fun adhanButton(on: Boolean)
+    fun autoAdhan(prayer: Prayer, on: Boolean)
     fun look(setting: LookSetting)
     fun testAlert()
     fun previewDay()
@@ -200,18 +203,28 @@ fun BoxScope.SettingsSheet(
                     }
                 }
             }
+            // 0.8.0: one row with the five prayers as chips (v2 Settings mock). Left/right picks a chip,
+            // OK switches it. On = the Adhan starts by itself with the card.
+            var autoPick by remember { mutableIntStateOf(0) }
+            val pickPrayer = Prayer.entries[autoPick]
+            val pickOn = pickPrayer in settings.autoAdhan
             SettingsItem(
                 icon = CozyIcons.PlayOutline,
-                onClick = { actions.adhanButton(!settings.adhanButton) },
-                label = "Show Play Adhan",
-                right = { Switch(settings.adhanButton) },
-            ) { Lines("Show “Play Adhan”", "Pauses the show, plays the Adhan, then resumes") }
+                onClick = { actions.autoAdhan(pickPrayer, !pickOn) },
+                onLeftRight = { d -> autoPick = (autoPick + d).coerceIn(0, Prayer.entries.size - 1) },
+                label = "Play Adhan automatically for ${pickPrayer.english}, ${if (pickOn) "on" else "off"}",
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.px)) {
+                    Lines("Play Adhan automatically", "${pickPrayer.english} ${if (pickOn) "on" else "off"} · left/right to pick, OK to switch")
+                    AutoAdhanChips(settings.autoAdhan, picked = autoPick, showPick = it)
+                }
+            }
             SettingsItem(
                 icon = CozyIcons.Bell,
                 onClick = actions::testAlert,
                 label = "Test the prayer alert",
                 right = { Chevron() },
-            ) { Lines("Test the prayer alert", "Shows the card in 10 s, over whatever is playing") }
+            ) { Lines("Test the prayer alert", "Card in 10 s · Adhan too if that prayer is switched on") }
             SettingsItem(
                 icon = CozyIcons.PlayOutline,
                 onClick = actions::previewDay,
@@ -259,7 +272,7 @@ private fun SettingsItem(
     dim: Boolean = false,
     onLeftRight: ((Int) -> Unit)? = null,
     right: @Composable RowScope.() -> Unit = {},
-    content: @Composable () -> Unit,
+    content: @Composable (focused: Boolean) -> Unit,
 ) {
     val interaction = rememberInteraction()
     val focused by interaction.collectIsFocusedAsState()
@@ -296,7 +309,7 @@ private fun SettingsItem(
         ) {
             Image(icon, null, Modifier.size(26.px), colorFilter = ColorFilter.tint(CozyColors.TextMuted))
         }
-        Box(Modifier.weight(1f).alpha(if (dim) 0.55f else 1f)) { content() }
+        Box(Modifier.weight(1f).alpha(if (dim) 0.55f else 1f)) { content(focused) }
         right()
     }
 }
@@ -359,4 +372,35 @@ private fun Swatches(selected: Int) {
 @Composable
 private fun Chevron() {
     Image(CozyIcons.Right, null, Modifier.size(28.px), colorFilter = ColorFilter.tint(CozyColors.TextFaint))
+}
+
+/**
+ * The five "Play Adhan automatically" chips (v2 Settings mock): Arabic names, 46 px pills.
+ * On = accent fill; off = faint surface. While the row has focus, the picked chip gets a 3 px text-colour ring.
+ */
+@Composable
+private fun AutoAdhanChips(on: Set<Prayer>, picked: Int, showPick: Boolean) {
+    val accent = LocalAccent.current
+    val shape = RoundedCornerShape(23.px)
+    Row(horizontalArrangement = Arrangement.spacedBy(10.px)) {
+        Prayer.entries.forEachIndexed { i, prayer ->
+            val isOn = prayer in on
+            Box(
+                Modifier
+                    .height(46.px)
+                    .then(if (showPick && i == picked) Modifier.border(3.px, CozyColors.Text, shape) else Modifier)
+                    .background(if (isOn) accent else CozyColors.Surface, shape)
+                    .padding(horizontal = 14.px),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    prayer.arabic,
+                    fontFamily = Tajawal,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 20.tx,
+                    color = if (isOn) CozyColors.AccentInk else CozyColors.TextMuted,
+                )
+            }
+        }
+    }
 }

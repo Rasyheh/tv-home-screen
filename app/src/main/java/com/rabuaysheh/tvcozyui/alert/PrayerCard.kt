@@ -29,6 +29,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -66,12 +67,26 @@ import com.rabuaysheh.tvcozyui.ui.theme.Nunito
 import com.rabuaysheh.tvcozyui.ui.theme.Tajawal
 import com.rabuaysheh.tvcozyui.ui.theme.px
 import com.rabuaysheh.tvcozyui.ui.theme.tx
+import com.rabuaysheh.tvcozyui.prayer.AdhanCountdown
+import android.os.SystemClock
 import kotlin.math.ceil
 
-/** What the card shows. [playing] flips when Play Adhan is pressed. */
+/**
+ * What the card shows. [playing] is set when the Adhan starts (by itself, or Play Adhan).
+ * [adhanLengthMs] is 0 until the sound really starts; then the footer counts down to the Adhan's end.
+ */
 @Stable
 class PrayerCardState(val title: String, val subtitle: String, val canPlayAdhan: Boolean) {
     var playing by mutableStateOf(false)
+    var adhanLengthMs by mutableLongStateOf(0L)
+        private set
+    var adhanStartedAt = 0L
+        private set
+
+    fun adhanStarted(lengthMs: Long) {
+        adhanStartedAt = SystemClock.uptimeMillis()
+        adhanLengthMs = lengthMs
+    }
 }
 
 /** Room around the card inside the overlay window, for its shadow and the slide-in (hi-fi px). */
@@ -87,7 +102,8 @@ private const val RING = 3
 /**
  * The hi-fi prayer alert (`.alert`): 660 px panel card, radius 34, 3 px accent ring, deep shadow,
  * slides in from the right. Crescent well + Arabic title + English subtitle, **Play Adhan** and
- * **Dismiss**, and a "Hides by itself in N s" footer with a shrinking accent bar.
+ * **Dismiss**, and a "Hides by itself in N s" footer with a shrinking accent bar. While the Adhan plays
+ * the footer reads "Adhan ends in m:ss" and the bar runs for the Adhan's length (Rasheed, 2026-12-03).
  */
 @Composable
 fun PrayerCard(state: PrayerCardState, onPlay: () -> Unit, onDismiss: () -> Unit) {
@@ -97,17 +113,26 @@ fun PrayerCard(state: PrayerCardState, onPlay: () -> Unit, onDismiss: () -> Unit
     LaunchedEffect(Unit) { enter.animateTo(1f, tween(450, easing = CozyEasing)) }
     val slide = with(LocalDensity.current) { 40.px.toPx() }
 
-    // 30 s countdown; it stops (and the bar refills) while the Adhan plays.
+    // Not playing: 30 s countdown, then the card hides. Playing (0.8.0): the bar refills, then counts down
+    // the Adhan's own length once the sound starts; the card closes when the Adhan ends (AlertService).
     val left = remember { Animatable(1f) }
-    LaunchedEffect(state.playing) {
-        if (state.playing) {
-            left.snapTo(1f)
-        } else {
-            left.animateTo(0f, tween(HIDE_AFTER_S * 1000, easing = LinearEasing))
-            onDismiss()
+    LaunchedEffect(state.playing, state.adhanLengthMs) {
+        val length = state.adhanLengthMs
+        when {
+            !state.playing -> {
+                left.animateTo(0f, tween(HIDE_AFTER_S * 1000, easing = LinearEasing))
+                onDismiss()
+            }
+            length <= 0 -> left.snapTo(1f)
+            else -> {
+                val remaining = (length - (SystemClock.uptimeMillis() - state.adhanStartedAt)).coerceIn(0, length)
+                left.snapTo(remaining.toFloat() / length)
+                left.animateTo(0f, tween(remaining.toInt(), easing = LinearEasing))
+            }
         }
     }
     val seconds by remember { derivedStateOf { ceil(left.value * HIDE_AFTER_S).toInt() } }
+    val adhanLeft by remember { derivedStateOf { AdhanCountdown.label((left.value * state.adhanLengthMs).toLong()) } }
 
     val playFocus = remember { FocusRequester() }
     val dismissFocus = remember { FocusRequester() }
@@ -185,7 +210,11 @@ fun PrayerCard(state: PrayerCardState, onPlay: () -> Unit, onDismiss: () -> Unit
 
             Row(horizontalArrangement = Arrangement.spacedBy(14.px), verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = if (state.playing) "Your show is paused · it resumes after the Adhan" else "Hides by itself in $seconds s",
+                    text = when {
+                        !state.playing -> "Hides by itself in $seconds s"
+                        state.adhanLengthMs > 0 -> "Adhan ends in $adhanLeft · then your show resumes"
+                        else -> "Your show is paused · it resumes after the Adhan"
+                    },
                     fontFamily = Nunito,
                     fontSize = 18.tx,
                     color = CozyColors.TextFaint,

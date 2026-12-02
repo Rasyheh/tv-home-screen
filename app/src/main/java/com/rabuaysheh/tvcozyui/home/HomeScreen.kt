@@ -417,9 +417,9 @@ fun HomeScreen(settings: CozySettings, store: SettingsStore, homePresses: Int = 
                     }
                     toast.show("${prayer.english} alert ${if (on) "on" else "off"}")
                 }
-                override fun adhanButton(on: Boolean) {
-                    scope.launch { store.setAdhanButton(on) }
-                    toast.show("Adhan button ${if (on) "on" else "off"}")
+                override fun autoAdhan(prayer: Prayer, on: Boolean) {
+                    scope.launch { store.setAutoAdhan(prayer, on) }
+                    toast.show("${prayer.english}: Adhan ${if (on) "plays by itself" else "on the Play button"}")
                 }
                 override fun testAlert() {
                     if (!android.provider.Settings.canDrawOverlays(context)) {

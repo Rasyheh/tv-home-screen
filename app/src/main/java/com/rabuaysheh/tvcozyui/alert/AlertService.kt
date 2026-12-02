@@ -15,6 +15,7 @@ import androidx.core.content.ContextCompat
 import com.rabuaysheh.tvcozyui.R
 import com.rabuaysheh.tvcozyui.data.SettingsStore
 import com.rabuaysheh.tvcozyui.prayer.AdhanFiles
+import com.rabuaysheh.tvcozyui.prayer.AdhanPlan
 import com.rabuaysheh.tvcozyui.prayer.AlertText
 import com.rabuaysheh.tvcozyui.prayer.Prayer
 import com.rabuaysheh.tvcozyui.prayer.Riyadh
@@ -53,10 +54,22 @@ class AlertService : Service() {
         val time = Instant.ofEpochMilli(intent.getLongExtra(AlertScheduler.EXTRA_TIME, 0)).atZone(Riyadh.ZONE)
         scope.launch {
             val settings = SettingsStore(this@AlertService).current()
-            val file = adhanFile(prayer)?.takeIf { settings.adhanButton }
+            val plan = adhanPlan(prayer, settings.autoAdhan)
+            val file = plan.file?.let { File(adhanDir(), it) }
             closeCard()
             val text = AlertText.of(prayer, time)
             val state = PrayerCardState(text.title, text.subtitle, canPlayAdhan = file != null)
+            fun play() {
+                if (file != null && player == null) {
+                    state.playing = true
+                    player = AdhanPlayer(
+                        this@AlertService,
+                        file,
+                        onStarted = { lengthMs -> state.adhanStarted(lengthMs) },
+                        onDone = ::finish,
+                    ).also { it.start() }
+                }
+            }
             val card = AlertOverlay(this@AlertService, top = CARD_TOP - CARD_MARGIN, end = CARD_END - CARD_MARGIN, onBack = ::finish)
             overlay = card
             card.show {
@@ -66,33 +79,36 @@ class AlertService : Service() {
                     CompositionLocalProvider(LocalAccent provides CozyPalettes.Night.top) {
                     PrayerCard(
                         state = state,
-                        onPlay = {
-                            if (file != null && player == null) {
-                                state.playing = true
-                                player = AdhanPlayer(this@AlertService, file, onDone = ::finish).also { it.start() }
-                            }
-                        },
+                        onPlay = ::play,
                         onDismiss = ::finish,
                     )
                     }
                 }
             }
-            Log.w(AlertScheduler.TAG, "Card shown: $prayer at $time, adhan=${file?.name}")
+            // 0.8.0: the Adhan starts by itself when this prayer's switch is on (Test alert too).
+            // The card then opens in its "Adhan playing" state and closes when the Adhan ends.
+            if (plan.autoPlay) play()
+            Log.w(AlertScheduler.TAG, "Card shown: $prayer at $time, adhan=${file?.name}, auto=${plan.autoPlay}")
         }
         return START_NOT_STICKY
     }
 
     /**
-     * The Adhan file in `/sdcard/CozyHome/` (copied there with `adb push`, replaceable without a rebuild;
-     * reading it needs READ_EXTERNAL_STORAGE), or null to hide the button.
+     * The Adhan files live in `/sdcard/CozyHome/` (copied there with `adb push`, replaceable without a rebuild;
+     * reading them needs READ_EXTERNAL_STORAGE).
      */
     @Suppress("DEPRECATION")
-    private fun adhanFile(prayer: Prayer): File? {
-        val dir = File(android.os.Environment.getExternalStorageDirectory(), ADHAN_DIR)
-        val fajr = File(dir, AdhanFiles.FAJR)
-        val main = File(dir, AdhanFiles.MAIN)
-        val name = AdhanFiles.pick(prayer, hasFajr = fajr.isFile, hasMain = main.isFile) ?: return null
-        return File(dir, name)
+    private fun adhanDir() = File(android.os.Environment.getExternalStorageDirectory(), ADHAN_DIR)
+
+    /** Which file plays for [prayer] (Fajr has its own) and whether it starts by itself. No file → card only. */
+    private fun adhanPlan(prayer: Prayer, auto: Set<Prayer>): AdhanPlan {
+        val dir = adhanDir()
+        return AdhanPlan.of(
+            prayer,
+            auto,
+            hasFajr = File(dir, AdhanFiles.FAJR).isFile,
+            hasMain = File(dir, AdhanFiles.MAIN).isFile,
+        )
     }
 
     private fun closeCard() {

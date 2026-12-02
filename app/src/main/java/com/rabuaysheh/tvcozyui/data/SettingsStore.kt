@@ -1,7 +1,6 @@
 package com.rabuaysheh.tvcozyui.data
 
 import android.content.Context
-import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -14,11 +13,12 @@ import kotlinx.coroutines.flow.map
 
 private val Context.settingsStore by preferencesDataStore(name = "settings")
 
-/** What the Settings panel controls. Defaults: amber, every prayer alert on, "Play Adhan" shown. */
+/** What the Settings panel controls. Defaults: amber, every prayer alert on, every Adhan plays by itself. */
 data class CozySettings(
     val accent: Int = 0,
     val alerts: Set<Prayer> = Prayer.entries.toSet(),
-    val adhanButton: Boolean = true,
+    /** 0.8.0: prayers whose Adhan starts by itself with the card (replaces the old "Show Play Adhan" switch). */
+    val autoAdhan: Set<Prayer> = Prayer.entries.toSet(),
     /** v2: day/night look. AUTO = night from Maghrib until sunrise. */
     val look: LookSetting = LookSetting.AUTO,
 )
@@ -31,7 +31,7 @@ class SettingsStore(context: Context) {
         CozySettings(
             accent = prefs[ACCENT] ?: 0,
             alerts = prefs[ALERTS]?.let(::decodePrayers) ?: Prayer.entries.toSet(),
-            adhanButton = prefs[ADHAN_BUTTON] ?: true,
+            autoAdhan = prefs[AUTO_ADHAN]?.let(::decodePrayers) ?: Prayer.entries.toSet(),
             look = prefs[LOOK]?.let { name -> LookSetting.entries.firstOrNull { it.name == name } } ?: LookSetting.AUTO,
         )
     }
@@ -47,12 +47,17 @@ class SettingsStore(context: Context) {
         prefs[ALERTS] = encodePrayers(if (on) now + prayer else now - prayer)
     }
 
-    suspend fun setAdhanButton(on: Boolean) = store.edit { it[ADHAN_BUTTON] = on }
+    suspend fun setAutoAdhan(prayer: Prayer, on: Boolean) = store.edit { prefs ->
+        val now = prefs[AUTO_ADHAN]?.let(::decodePrayers) ?: Prayer.entries.toSet()
+        prefs[AUTO_ADHAN] = encodePrayers(if (on) now + prayer else now - prayer)
+    }
 
     private companion object {
         val ACCENT = intPreferencesKey("accent")
         val ALERTS = stringPreferencesKey("alerts")
-        val ADHAN_BUTTON = booleanPreferencesKey("adhan_button")
+        // The old "adhan_button" key (0.7.0 and earlier) is no longer read; the Play Adhan button
+        // now shows whenever an Adhan file exists.
+        val AUTO_ADHAN = stringPreferencesKey("auto_adhan")
         val LOOK = stringPreferencesKey("look")
 
         // "FAJR,ASR"; an empty string means every alert is off. Unknown names are ignored.
