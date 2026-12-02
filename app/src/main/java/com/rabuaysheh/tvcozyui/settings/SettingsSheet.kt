@@ -63,6 +63,7 @@ import com.rabuaysheh.tvcozyui.home.HomeFormat
 import com.rabuaysheh.tvcozyui.prayer.DayPrayers
 import com.rabuaysheh.tvcozyui.prayer.LookSetting
 import com.rabuaysheh.tvcozyui.prayer.Prayer
+import com.rabuaysheh.tvcozyui.photos.Slideshow
 import com.rabuaysheh.tvcozyui.ui.components.PanelGroupLabel
 import com.rabuaysheh.tvcozyui.ui.components.cozyClickable
 import com.rabuaysheh.tvcozyui.ui.components.rememberInteraction
@@ -94,6 +95,7 @@ interface SettingsActions {
     fun look(setting: LookSetting)
     fun testAlert()
     fun previewDay()
+    fun photoEvery(minutes: Int)
     fun photos()
     fun systemSettings()
     fun close()
@@ -233,6 +235,14 @@ fun BoxScope.SettingsSheet(
             ) { Lines("Preview the day", "Runs the house scenes and day/night colours in 15 s") }
 
             PanelGroupLabel("Family photos")
+            val everyChoices = Slideshow.INTERVAL_CHOICES
+            val everyIndex = everyChoices.indexOf(settings.photoEvery).coerceAtLeast(0)
+            SettingsItem(
+                icon = CozyIcons.Usb,
+                onClick = { actions.photoEvery(everyChoices[(everyIndex + 1) % everyChoices.size]) },
+                onLeftRight = { d -> actions.photoEvery(everyChoices[(everyIndex + d + everyChoices.size) % everyChoices.size]) },
+                label = "Change photo every ${settings.photoEvery} minutes",
+            ) { Lines("Change photo every", "${settings.photoEvery} min · left/right: ${everyChoices.joinToString(" / ")}") }
             SettingsItem(
                 icon = CozyIcons.Usb,
                 onClick = actions::photos,

@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.rabuaysheh.tvcozyui.prayer.LookSetting
 import com.rabuaysheh.tvcozyui.prayer.Prayer
+import com.rabuaysheh.tvcozyui.photos.Slideshow
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -21,6 +22,8 @@ data class CozySettings(
     val autoAdhan: Set<Prayer> = Prayer.entries.toSet(),
     /** v2: day/night look. AUTO = night from Maghrib until sunrise. */
     val look: LookSetting = LookSetting.AUTO,
+    /** 0.8.0: "Change photo every" 3 / 5 / 10 / 30 minutes. */
+    val photoEvery: Int = Slideshow.INTERVAL_MINUTES,
 )
 
 /** Settings on disk (Jetpack DataStore, app-private). Read by the home screen and the alarm receivers. */
@@ -33,10 +36,13 @@ class SettingsStore(context: Context) {
             alerts = prefs[ALERTS]?.let(::decodePrayers) ?: Prayer.entries.toSet(),
             autoAdhan = prefs[AUTO_ADHAN]?.let(::decodePrayers) ?: Prayer.entries.toSet(),
             look = prefs[LOOK]?.let { name -> LookSetting.entries.firstOrNull { it.name == name } } ?: LookSetting.AUTO,
+            photoEvery = prefs[PHOTO_EVERY]?.takeIf { it in Slideshow.INTERVAL_CHOICES } ?: Slideshow.INTERVAL_MINUTES,
         )
     }
 
     suspend fun setLook(look: LookSetting) = store.edit { it[LOOK] = look.name }
+
+    suspend fun setPhotoEvery(minutes: Int) = store.edit { it[PHOTO_EVERY] = minutes }
 
     suspend fun current(): CozySettings = settings.first()
 
@@ -59,6 +65,7 @@ class SettingsStore(context: Context) {
         // now shows whenever an Adhan file exists.
         val AUTO_ADHAN = stringPreferencesKey("auto_adhan")
         val LOOK = stringPreferencesKey("look")
+        val PHOTO_EVERY = intPreferencesKey("photo_every")
 
         // "FAJR,ASR"; an empty string means every alert is off. Unknown names are ignored.
         fun encodePrayers(set: Set<Prayer>): String = Prayer.entries.filter { it in set }.joinToString(",") { it.name }
