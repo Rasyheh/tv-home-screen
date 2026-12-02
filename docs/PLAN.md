@@ -133,6 +133,30 @@ Each phase: Claude Code shows its plan → Rasheed approves → build → test �
 
 ---
 
+## 0.8.0 — the v2 handoff (photo background, auto Adhan) — started 2026-12-03
+
+Spec: `docs/V2-HANDOFF.md`; designs: https://claude.ai/artifact/EvtJYdsTC2BwwXpH1DMs83. Builds on 0.7.0.
+One PR per step; each step's plan is approved by Rasheed before building.
+
+**Decided with Rasheed (2026-12-03):** name 0.8.0 (versionCode 9). Keep the **full** Al-Madani files
+(`adhan_fajr.mp3` for Fajr, `adhan.mp3` for the rest; no "short" Adhan). The per-prayer "Play Adhan automatically"
+switch replaces "Show Play Adhan"; Test alert follows it. While the Adhan plays the card counts down the Adhan's own
+length and closes when it ends (Dismiss stops it early). Glass Day/Night and its setting stay as in 0.7.0, but day
+colours get softer (mock options in V2-3). No shadows. From sunrise to Dhuhr the hero stays on Fajr. Photo interval is
+a setting: 3 / **5** (default) / 10 / 30 min. Photos stay full colour (ARGB_8888).
+
+- **V2-1 — Adhan plays by itself.** `AdhanPlan` + `AdhanCountdown` in `:prayer` (tested); `autoAdhan` in Settings
+  (chips row, left/right + OK); card opens "Adhan playing", focus on Dismiss, footer "Adhan ends in m:ss".
+  ✅ when: Test alert over YouTube and HDMI plays the Adhan by itself, the show resumes after it, Dismiss stops it,
+  a switched-off prayer shows Play Adhan.
+- **V2-2 — Photos:** full-screen decode, landscape top-third crop, portrait blur fill, pre-blurred copy, EXIF/file date.
+- **V2-3 — Home layout:** photo background, prayer row with moving hero, top bar, photo label, glass cards; softer day colours.
+- **V2-4 — Photo mode** after the idle time.
+- **V2-5 — Settings:** photo mode time, clock on/off, photo interval, date on/off.
+- **V2-6 — Release test on the TV:** an hour of memory + jank, then turn network debugging off.
+
+---
+
 ## Decided (2026-11-25)
 - Hi-fi design is the source of truth; lo-fi is history.
 - Package name: **`com.rabuaysheh.tvcozyui`**.
