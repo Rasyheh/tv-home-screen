@@ -75,8 +75,8 @@ class AlertService : Service() {
             card.show {
                 // v2: the card always uses the dark glass colours (it sits over video, day or night),
                 // with the gold prayer accent from the themes mock.
-                CozyTheme(look = Look.NIGHT, accentIndex = settings.accent, animate = false) {
-                    CompositionLocalProvider(LocalAccent provides CozyPalettes.Night.top) {
+                CozyTheme(look = Look.NIGHT, accentIndex = settings.accent, animate = false, fixed = CozyPalettes.AlertCard) {
+                    CompositionLocalProvider(LocalAccent provides CozyPalettes.AlertCard.top) {
                     PrayerCard(
                         state = state,
                         onPlay = ::play,

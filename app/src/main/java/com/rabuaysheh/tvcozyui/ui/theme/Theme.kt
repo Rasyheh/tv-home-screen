@@ -17,7 +17,6 @@ import androidx.compose.ui.text.style.TextMotion
 import androidx.tv.material3.LocalTextStyle
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.darkColorScheme
-import androidx.tv.material3.lightColorScheme
 import com.rabuaysheh.tvcozyui.prayer.Look
 
 /** Current focus-ring accent: the chosen slot (Settings) in the current look's set. */
@@ -34,14 +33,21 @@ const val LOOK_SWITCH_MS = 900
  * [accentIndex] is the Settings slot (0–3); its colour depends on the look.
  */
 @Composable
-fun CozyTheme(look: Look = Look.NIGHT, accentIndex: Int = 0, animate: Boolean = true, content: @Composable () -> Unit) {
+fun CozyTheme(
+    look: Look = Look.NIGHT,
+    accentIndex: Int = 0,
+    animate: Boolean = true,
+    /** A fixed colour set instead of the look's (the alert card keeps 0.7's colours). */
+    fixed: CozyPalette? = null,
+    content: @Composable () -> Unit,
+) {
     val scale = LocalConfiguration.current.screenWidthDp / DESIGN_WIDTH_PX
     val t by animateFloatAsState(
         targetValue = if (look == Look.DAY) 1f else 0f,
         animationSpec = if (animate) tween(LOOK_SWITCH_MS, easing = CozyEasing) else tween(0),
         label = "look",
     )
-    val palette = remember(t) { CozyPalettes.between(t) }
+    val palette = fixed ?: remember(t) { CozyPalettes.between(t) }
     val accent: Color = palette.accent(accentIndex)
     CompositionLocalProvider(
         LocalDesignScale provides scale,
@@ -51,17 +57,11 @@ fun CozyTheme(look: Look = Look.NIGHT, accentIndex: Int = 0, animate: Boolean = 
         // Overall layout is LTR (English UI); Arabic pieces set RTL in their own composables.
         LocalLayoutDirection provides LayoutDirection.Ltr,
     ) {
-        val scheme = if (palette.look == Look.DAY) {
-            lightColorScheme(
-                primary = accent, onPrimary = palette.accentInk, background = palette.background,
-                onBackground = palette.text, surface = palette.panel, onSurface = palette.text, border = accent,
-            )
-        } else {
-            darkColorScheme(
-                primary = accent, onPrimary = palette.accentInk, background = palette.background,
-                onBackground = palette.text, surface = palette.panel, onSurface = palette.text, border = accent,
-            )
-        }
+        // 0.9.0: both looks are glass over a photo with light text, so both use the dark scheme.
+        val scheme = darkColorScheme(
+            primary = accent, onPrimary = palette.accentInk, background = palette.background,
+            onBackground = palette.text, surface = palette.panel, onSurface = palette.text, border = accent,
+        )
         MaterialTheme(colorScheme = scheme) {
             // A clean base text style instead of Material's bodyLarge, whose 0.5 sp letter-spacing and
             // 24 sp line height made our text wider and taller than the hi-fi. With no line height set,
