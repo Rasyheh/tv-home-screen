@@ -1,0 +1,5 @@
+
+    versionCode=9 minSdk=30 targetSdk=34
+    versionName=0.8.0
+    lastUpdateTime=2026-12-03 02:37:40
+

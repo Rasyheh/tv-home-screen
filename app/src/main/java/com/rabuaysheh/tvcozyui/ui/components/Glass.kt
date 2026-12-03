@@ -147,9 +147,17 @@ private fun glassBrush(image: ImageBitmap, offset: Offset, root: Size): ShaderBr
  * photo behind the tint. Drawn with outlines only (a rounded rect is a native draw, here with a bitmap
  * shader), never paths or path clips: on the TV, ~20 path-drawn cards made 95% of frames janky.
  * [shadow]: a soft resting shadow; off by default for speed (the TV test chose it).
+ * [photoAlpha]: how strongly the blurred photo shows (1 = fully frosted; lower lets the sharp photo
+ * behind show through more, as on the prayer cards).
  */
 @Composable
-fun Modifier.glass(shape: Shape, fill: Color? = null, shadow: Boolean = false, frosted: Boolean = fill == null): Modifier {
+fun Modifier.glass(
+    shape: Shape,
+    fill: Color? = null,
+    shadow: Boolean = false,
+    frosted: Boolean = fill == null,
+    photoAlpha: Float = 1f,
+): Modifier {
     val p = LocalPalette.current
     val color = fill ?: p.surface
     val edge = p.glassEdge
@@ -191,8 +199,8 @@ fun Modifier.glass(shape: Shape, fill: Color? = null, shadow: Boolean = false, f
             onDrawBehind {
                 if (photo != null) {
                     val f = photo.fade
-                    if (before != null && f < 1f) drawOutline(outline, before, alpha = if (now == null) 1f - f else 1f)
-                    if (now != null) drawOutline(outline, now, alpha = f)
+                    if (before != null && f < 1f) drawOutline(outline, before, alpha = photoAlpha * (if (now == null) 1f - f else 1f))
+                    if (now != null) drawOutline(outline, now, alpha = photoAlpha * f)
                 }
                 drawOutline(outline, color)
                 // The edge sits just inside the card: an outline half a stroke smaller, stroked.

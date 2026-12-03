@@ -11,13 +11,19 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -26,7 +32,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.unit.em
 import androidx.tv.material3.LocalTextStyle
 import androidx.tv.material3.Text
 import com.rabuaysheh.tvcozyui.prayer.Countdown
@@ -37,6 +42,9 @@ import com.rabuaysheh.tvcozyui.ui.components.glass
 import com.rabuaysheh.tvcozyui.ui.theme.CozyColors
 import com.rabuaysheh.tvcozyui.ui.theme.CozyIcons
 import com.rabuaysheh.tvcozyui.ui.theme.LocalAccent
+import com.rabuaysheh.tvcozyui.ui.theme.LocalLookProgress
+import com.rabuaysheh.tvcozyui.ui.theme.LocalPalette
+import com.rabuaysheh.tvcozyui.ui.theme.arabicSafe
 import com.rabuaysheh.tvcozyui.ui.theme.Nunito
 import com.rabuaysheh.tvcozyui.ui.theme.Tajawal
 import com.rabuaysheh.tvcozyui.ui.theme.px
@@ -44,18 +52,54 @@ import com.rabuaysheh.tvcozyui.ui.theme.tx
 
 private const val TABULAR = "tnum"
 private const val ROW_H = 300
-private const val HERO_W = 600
 private const val GAP = 20
+/** The hero is as wide as its content (Rasheed: no empty right side), but never narrower than this. */
+private const val HERO_MIN_W = 360
+
+/**
+ * How see-through the prayer cards are (Rasheed, 0.8.2: show the family photo behind them, as on the
+ * hi-fi). Tune here: the tint's alpha at night and by day, and how much of the blurred photo copy is
+ * drawn under the tint (0 = none, the sharp photo shows; 1 = fully frosted like the other glass).
+ */
+object PrayerGlass {
+    const val NIGHT_TINT = 0.25f
+    const val DAY_TINT = 0.18f
+    const val BLUR_ALPHA = 0.35f
+    /** The hi-fi's `.sh` text shadow (0 2px 14px black 55%), so text stays readable over the photo. */
+    const val TEXT_SHADOW_ALPHA = 0.55f
+    const val TEXT_SHADOW_BLUR = 14
+    const val TEXT_SHADOW_Y = 2
+}
+
+/** The prayer cards' tint: the look's glass colour at [PrayerGlass]'s lighter alpha. */
+@Composable
+private fun prayerTint(): Color {
+    val t = LocalLookProgress.current
+    val a = PrayerGlass.NIGHT_TINT + (PrayerGlass.DAY_TINT - PrayerGlass.NIGHT_TINT) * t
+    return LocalPalette.current.surface.copy(alpha = a)
+}
+
+@Composable
+private fun Modifier.prayerGlass(shape: Shape): Modifier =
+    glass(shape, fill = prayerTint(), frosted = true, photoAlpha = PrayerGlass.BLUR_ALPHA)
 
 /**
  * v2 prayer row (hi-fi "Main"), 300 px tall, right to left Fajr → Isha, 20 px apart. The current
- * prayer is the 600 px hero card in its own place; the next one is tagged "Next" and counts down
+ * prayer is the hero card in its own place, as wide as its content (0.8.2); the next one is tagged "Next" and counts down
  * (Rasheed: the countdown sits on the upcoming prayer); earlier ones are faded. Not focusable.
  * All times come from :prayer's [com.rabuaysheh.tvcozyui.prayer.PrayerRow].
  */
 @Composable
 fun PrayerCards(row: List<RowPrayer>, alerts: Set<Prayer>, modifier: Modifier = Modifier) {
-    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+    val shadow = Shadow(
+        color = Color.Black.copy(alpha = PrayerGlass.TEXT_SHADOW_ALPHA),
+        offset = Offset(0f, with(LocalDensity.current) { PrayerGlass.TEXT_SHADOW_Y.px.toPx() }),
+        blurRadius = with(LocalDensity.current) { PrayerGlass.TEXT_SHADOW_BLUR.px.toPx() },
+    )
+    CompositionLocalProvider(
+        LocalLayoutDirection provides LayoutDirection.Rtl,
+        LocalTextStyle provides LocalTextStyle.current.copy(shadow = shadow),
+    ) {
         Row(
             modifier = modifier.fillMaxWidth().height(ROW_H.px),
             horizontalArrangement = Arrangement.spacedBy(GAP.px),
@@ -64,7 +108,11 @@ fun PrayerCards(row: List<RowPrayer>, alerts: Set<Prayer>, modifier: Modifier = 
                 // Each card lays out left to right inside; only the row runs right to left.
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                     if (p.state == RowState.NOW) {
-                        HeroCard(p, alertOn = p.prayer in alerts, modifier = Modifier.width(HERO_W.px).fillMaxHeight())
+                        HeroCard(
+                            p,
+                            alertOn = p.prayer in alerts,
+                            modifier = Modifier.width(IntrinsicSize.Max).widthIn(min = HERO_MIN_W.px).fillMaxHeight(),
+                        )
                     } else {
                         SmallCard(p, Modifier.weight(1f).fillMaxHeight())
                     }
@@ -82,7 +130,7 @@ private fun HeroCard(p: RowPrayer, alertOn: Boolean, modifier: Modifier) {
     val time = p.time.toLocalTime()
     Column(
         modifier = modifier
-            .glass(shape)
+            .prayerGlass(shape)
             // The hi-fi's 3 px accent ring, inside the card.
             .border(3.px, accent, shape)
             .padding(horizontal = 34.px, vertical = 28.px)
@@ -101,10 +149,9 @@ private fun HeroCard(p: RowPrayer, alertOn: Boolean, modifier: Modifier) {
             ArabicText("الآن", 22, FontWeight.Bold, accent)
         }
         Column {
-            ArabicText(p.arabic, 92, FontWeight.ExtraBold, CozyColors.Text, lineHeight = 1.0)
+            ArabicText(p.arabic, 92, FontWeight.ExtraBold, CozyColors.Text)
             Text(
                 text = "${p.english} · ${HomeFormat.clock(time)} ${HomeFormat.amPm(time)}",
-                modifier = Modifier.padding(top = 10.px),
                 fontFamily = Nunito,
                 fontWeight = FontWeight.Bold,
                 fontSize = 26.tx,
@@ -134,7 +181,7 @@ private fun SmallCard(p: RowPrayer, modifier: Modifier) {
     Column(
         modifier = modifier
             .graphicsLayer { alpha = if (p.state == RowState.DONE) DONE_ALPHA else 1f }
-            .glass(shape)
+            .prayerGlass(shape)
             .padding(horizontal = 18.px, vertical = 26.px),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.SpaceBetween,
@@ -157,7 +204,7 @@ private fun SmallCard(p: RowPrayer, modifier: Modifier) {
             }
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            ArabicText(p.arabic, 40, FontWeight.Bold, CozyColors.Text, lineHeight = 1.1)
+            ArabicText(p.arabic, 40, FontWeight.Bold, CozyColors.Text)
             Text(
                 text = p.english,
                 modifier = Modifier.padding(top = 4.px),
@@ -205,17 +252,17 @@ private fun SmallCard(p: RowPrayer, modifier: Modifier) {
     }
 }
 
-/** Arabic text in its own right-to-left composable (Tajawal). */
+/** Arabic text in its own right-to-left composable (Tajawal, with room for its dots: [arabicSafe]). */
 @Composable
-private fun ArabicText(text: String, size: Int, weight: FontWeight, color: Color, lineHeight: Double? = null) {
+private fun ArabicText(text: String, size: Int, weight: FontWeight, color: Color) {
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         Text(
             text = text,
             fontFamily = Tajawal,
             fontWeight = weight,
             fontSize = size.tx,
-            lineHeight = lineHeight?.em ?: androidx.compose.ui.unit.TextUnit.Unspecified,
             color = color,
+            style = LocalTextStyle.current.arabicSafe(),
         )
     }
 }

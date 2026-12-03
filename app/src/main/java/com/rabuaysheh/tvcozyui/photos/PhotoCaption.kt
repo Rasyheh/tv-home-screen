@@ -31,6 +31,12 @@ object PhotoCaption {
         return words.joinToString(" ") { w -> w.replaceFirstChar { it.uppercaseChar() } }
     }
 
+    /** What the photo label shows when a photo has no title of its own. */
+    const val LABEL_FALLBACK = "Family moments"
+
+    /** The photo label's text (0.8.2): the photo's title from its file name, else "Family moments". */
+    fun labelTitle(fileName: String): String = title(fileName) ?: LABEL_FALLBACK
+
     /** True when [text] has Arabic letters, so it's shown right-to-left in its own composable. */
     fun isArabic(text: String): Boolean = text.any { it in '؀'..'ۿ' || it in 'ݐ'..'ݿ' }
 

@@ -22,6 +22,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.rabuaysheh.tvcozyui.ui.theme.arabicSafe
+import com.rabuaysheh.tvcozyui.ui.theme.Tajawal
+import androidx.tv.material3.LocalTextStyle
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -151,9 +158,10 @@ private val DAY_SHADE = listOf(
 )
 
 /**
- * The photo label, bottom-right on the safe-area lines (hi-fi): photo icon · "Family moments" · the
- * photo's date (bold) · slideshow dots. With no photo it says what to do instead of the date.
- * Not focusable.
+ * The photo label, bottom-right on the safe-area lines (hi-fi): photo icon · the photo's caption from
+ * its file name ("Family moments" when it has none, 0.8.2) · its date (bold) · slideshow dots. One line:
+ * the pill grows with the caption up to [LABEL_MAX_W], then the caption ends in "…". With no photo it
+ * says what to do instead. Not focusable.
  */
 @Composable
 fun PhotoLabel(slideshow: PhotoSlideshowState, modifier: Modifier = Modifier) {
@@ -162,6 +170,7 @@ fun PhotoLabel(slideshow: PhotoSlideshowState, modifier: Modifier = Modifier) {
     val (pages, page) = if (photo != null) slideshow.dots else (0 to 0)
     Row(
         modifier = modifier
+            .widthIn(max = LABEL_MAX_W.px)
             .height(60.px)
             .glass(shape)
             .padding(horizontal = 28.px),
@@ -169,36 +178,54 @@ fun PhotoLabel(slideshow: PhotoSlideshowState, modifier: Modifier = Modifier) {
         horizontalArrangement = Arrangement.spacedBy(16.px),
     ) {
         Image(CozyIcons.Photo, contentDescription = null, modifier = Modifier.size(25.px), colorFilter = ColorFilter.tint(CozyColors.TextMuted))
-        Text(
-            text = "Family moments",
-            fontFamily = Nunito,
-            fontWeight = FontWeight.Bold,
-            fontSize = 21.tx,
-            color = CozyColors.TextMuted,
-        )
+        val caption = photo?.let { PhotoCaption.labelTitle(it.name) } ?: PhotoCaption.LABEL_FALLBACK
+        Box(Modifier.weight(1f, fill = false)) {
+            if (PhotoCaption.isArabic(caption)) {
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                    Text(
+                        text = caption,
+                        fontFamily = Tajawal,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 22.tx,
+                        color = CozyColors.Text,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
+                        style = LocalTextStyle.current.arabicSafe(),
+                    )
+                }
+            } else {
+                Text(
+                    text = caption,
+                    fontFamily = Nunito,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 21.tx,
+                    color = if (photo != null) CozyColors.Text else CozyColors.TextMuted,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
         val date = photo?.let { PhotoCaption.date(it.taken) }
-        if (date != null) {
+        val note = date ?: if (photo == null) placeholderHint(slideshow.source, slideshow.unreadable) else null
+        if (note != null) {
             Text(
-                text = date,
+                text = note,
                 fontFamily = Nunito,
-                fontWeight = FontWeight.Black,
-                fontSize = 24.tx,
-                color = CozyColors.Text,
-            )
-        } else if (photo == null) {
-            Text(
-                text = placeholderHint(slideshow.source, slideshow.unreadable),
-                fontFamily = Nunito,
-                fontWeight = FontWeight.Bold,
-                fontSize = 21.tx,
+                fontWeight = if (date != null) FontWeight.Black else FontWeight.Bold,
+                fontSize = (if (date != null) 24 else 21).tx,
                 color = CozyColors.Text,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+                softWrap = false,
             )
         }
         if (pages > 1) PageDots(pages, page)
     }
 }
+
+/** The label never grows past this (hi-fi px); a longer caption ends in "…". */
+private const val LABEL_MAX_W = 900
 
 /** What to do to get photos on screen. */
 private fun placeholderHint(source: PhotoSource?, unreadable: Boolean): String = when {
