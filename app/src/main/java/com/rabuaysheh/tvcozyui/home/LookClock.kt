@@ -12,7 +12,7 @@ import com.rabuaysheh.tvcozyui.prayer.PrayerTimesCalculator
 import java.time.ZonedDateTime
 
 /**
- * "Preview the day" (Settings): while it runs, the look and the house card follow this pretend time
+ * "Preview the day" (Settings): while it runs, the day/night look follows this pretend time
  * instead of the clock. The prayer strip, clock and alerts keep the real time. Null = not previewing.
  */
 object DayPreview {

@@ -232,7 +232,7 @@ fun BoxScope.SettingsSheet(
                 onClick = actions::previewDay,
                 label = "Preview the day",
                 right = { Chevron() },
-            ) { Lines("Preview the day", "Runs the house scenes and day/night colours in 15 s") }
+            ) { Lines("Preview the day", "Runs the day/night colours through the day in 15 s") }
 
             PanelGroupLabel("Family photos")
             val everyChoices = Slideshow.INTERVAL_CHOICES

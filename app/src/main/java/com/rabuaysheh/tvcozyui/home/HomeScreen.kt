@@ -15,9 +15,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -30,11 +29,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -50,6 +46,7 @@ import com.rabuaysheh.tvcozyui.prayer.DayPrayers
 import com.rabuaysheh.tvcozyui.prayer.Look
 import com.rabuaysheh.tvcozyui.prayer.Prayer
 import kotlinx.coroutines.delay
+import com.rabuaysheh.tvcozyui.prayer.PrayerRow
 import com.rabuaysheh.tvcozyui.prayer.PrayerTimesCalculator
 import com.rabuaysheh.tvcozyui.rows.Catalog
 import com.rabuaysheh.tvcozyui.rows.CatalogEntry
@@ -64,15 +61,12 @@ import com.rabuaysheh.tvcozyui.settings.PhotosStatus
 import com.rabuaysheh.tvcozyui.settings.SettingsActions
 import com.rabuaysheh.tvcozyui.settings.SettingsSheet
 import com.rabuaysheh.tvcozyui.ui.components.CozyPanel
-import com.rabuaysheh.tvcozyui.ui.components.GlassBackdrop
+import com.rabuaysheh.tvcozyui.ui.components.LocalGlassPhoto
 import com.rabuaysheh.tvcozyui.ui.components.CozyToast
 import com.rabuaysheh.tvcozyui.ui.components.MenuItem
 import com.rabuaysheh.tvcozyui.ui.components.PanelGroupLabel
 import com.rabuaysheh.tvcozyui.ui.components.PanelPlacement
-import com.rabuaysheh.tvcozyui.ui.components.cozyClickable
-import com.rabuaysheh.tvcozyui.ui.components.cozyFocus
 import com.rabuaysheh.tvcozyui.ui.components.firstFocus
-import com.rabuaysheh.tvcozyui.ui.components.rememberInteraction
 import com.rabuaysheh.tvcozyui.ui.components.rememberToastState
 import com.rabuaysheh.tvcozyui.ui.theme.CozyColors
 import com.rabuaysheh.tvcozyui.ui.theme.CozyIcons
@@ -94,7 +88,8 @@ fun HomeScreen(settings: CozySettings, store: SettingsStore, homePresses: Int = 
     val now by rememberRiyadhNow()
     val date = now.toLocalDate()
     val today = remember(date) { calculator.timesFor(date) }
-    val slots = remember(now) { PrayerStrip.build(today, calculator.nextPrayer(now.toInstant()), now) }
+    // v2 prayer row: current prayer = hero, next one counts down (all times from :prayer).
+    val prayerRow = remember(now) { PrayerRow.build(calculator, now) }
 
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -119,6 +114,7 @@ fun HomeScreen(settings: CozySettings, store: SettingsStore, homePresses: Int = 
 
     val toast = rememberToastState()
     val slideshow = rememberPhotoSlideshow(now, settings.photoEvery)
+    val photoLayers = rememberPhotoLayers(slideshow.photo)
     var settingsOpen by remember { mutableStateOf(false) }
     // Leaving Home (an app, an input) closes Settings, so coming back lands on the home screen.
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { settingsOpen = false }
@@ -171,15 +167,16 @@ fun HomeScreen(settings: CozySettings, store: SettingsStore, homePresses: Int = 
         focusTarget = RowId.WATCH to (tiles(RowId.WATCH).firstOrNull()?.key ?: ADD_KEY)
     }
 
+    // v2: the glass cards draw their piece of the photo's blurred copy behind their tint.
+    CompositionLocalProvider(LocalGlassPhoto provides photoLayers.glass) {
     Box(Modifier.fillMaxSize().background(CozyColors.Background)) {
-        // v2: the glowing glass backdrop (one cached image per look) behind everything.
-        GlassBackdrop()
+        // v2: the family photo fills the screen (or the glowing backdrop with no photo), with the dark fades.
+        PhotoBackground(photoLayers)
         Column(
             Modifier.padding(start = SafeArea.SIDES.px, end = SafeArea.SIDES.px, top = SafeArea.TOP.px, bottom = SafeArea.BOTTOM.px),
         ) {
             TopBar(
                 time = now.toLocalTime(),
-                slots = slots,
                 onInputs = { inputsPanel = true },
                 onAllApps = { allApps = true },
                 allAppsRequester = allAppsRequester,
@@ -188,11 +185,8 @@ fun HomeScreen(settings: CozySettings, store: SettingsStore, homePresses: Int = 
                 inputsRequester = inputsRequester,
             )
             Spacer(Modifier.height(30.px))
-            // v2: the house card follows the prayer time (or the "Preview the day" pretend time).
-            val lookNow = rememberLookNow()
-            val mood = remember(lookNow) { moodAt(lookNow) }
-            PhotoFrame(slideshow, mood, DayLook.tag(mood, lookNow))
-            Spacer(Modifier.height(34.px))
+            PrayerCards(prayerRow, settings.alerts)
+            Spacer(Modifier.height(40.px))
             if (ready) {
                 val kids = rowFocus.getValue(RowId.KIDS)
                 @Composable
@@ -229,7 +223,7 @@ fun HomeScreen(settings: CozySettings, store: SettingsStore, homePresses: Int = 
                 }
                 // Down from Watch together always lands in Kids corner, on the nearest tile (hi-fi D-pad).
                 RowSlot(RowId.WATCH, TileStyle.BIG, Modifier, SafeArea.SIDES, startsAtEdge = true, endsAtEdge = true) { x -> kids.nearest(x) }
-                Spacer(Modifier.height(34.px))
+                Spacer(Modifier.height(36.px))
                 // Kids corner on the left line, Around the house ending on the right line (at least 64 px apart).
                 Row(
                     Modifier.fillMaxWidth(),
@@ -240,6 +234,9 @@ fun HomeScreen(settings: CozySettings, store: SettingsStore, homePresses: Int = 
                 }
             }
         }
+
+        // The photo label, bottom-right on the safe-area lines (under the panels, over the rows).
+        PhotoLabel(slideshow, Modifier.align(Alignment.BottomEnd).padding(end = SafeArea.SIDES.px, bottom = SafeArea.BOTTOM.px))
 
         TileMenu(
             target = menu,
@@ -451,6 +448,7 @@ fun HomeScreen(settings: CozySettings, store: SettingsStore, homePresses: Int = 
 
         CozyToast(toast)
     }
+    }
 }
 
 /**
@@ -549,7 +547,7 @@ private fun appVersion(context: Context): String =
     runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull().orEmpty()
 
 /**
- * "Preview the day": the house card and the day/night look step through the six moods, 2.5 s each,
+ * "Preview the day": the day/night look steps through the six moments of the day, 2.5 s each,
  * starting a minute after each one begins today. Only the pretend time changes; nothing is saved.
  */
 private suspend fun runDayPreview(calculator: PrayerTimesCalculator, today: DayPrayers, say: (String) -> Unit) {
