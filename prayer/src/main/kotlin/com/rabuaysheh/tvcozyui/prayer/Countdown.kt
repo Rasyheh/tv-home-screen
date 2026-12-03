@@ -8,16 +8,32 @@ import java.time.Duration
  */
 object Countdown {
     fun format(remaining: Duration): String {
-        val seconds = remaining.seconds.coerceAtLeast(0)
-        val totalMinutes = ((seconds + 59) / 60).coerceAtLeast(1)
-        val hours = totalMinutes / 60
-        val minutes = totalMinutes % 60
+        val (hours, minutes) = split(remaining)
         val text = when {
             hours == 0L -> "بعد $minutes د"
             minutes == 0L -> "بعد $hours س"
             else -> "بعد $hours س $minutes د"
         }
         return toArabicIndic(text)
+    }
+
+    /**
+     * 0.9.0 prayer row, the "Next" card's big line: "42 min", "1 h 20", "1 h" (Latin digits).
+     * Same rounding as [format], so both lines always agree.
+     */
+    fun english(remaining: Duration): String {
+        val (hours, minutes) = split(remaining)
+        return when {
+            hours == 0L -> "$minutes min"
+            minutes == 0L -> "$hours h"
+            else -> "$hours h $minutes"
+        }
+    }
+
+    private fun split(remaining: Duration): Pair<Long, Long> {
+        val seconds = remaining.seconds.coerceAtLeast(0)
+        val totalMinutes = ((seconds + 59) / 60).coerceAtLeast(1)
+        return totalMinutes / 60 to totalMinutes % 60
     }
 
     /** Swaps Latin digits 0-9 for Arabic-Indic ٠-٩. */
