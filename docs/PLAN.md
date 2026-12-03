@@ -150,7 +150,7 @@ a setting: 3 / **5** (default) / 10 / 30 min. Photos stay full colour (ARGB_8888
   ✅ when: Test alert over YouTube and HDMI plays the Adhan by itself, the show resumes after it, Dismiss stops it,
   a switched-off prayer shows Play Adhan.
 - **V2-2 — Photos:** full-screen decode, landscape top-third crop, portrait blur fill, pre-blurred copy, EXIF/file date.
-- **V2-3 — Home layout (0.9.0, versionCode 10, with V2-2):** the photo fills the screen (1 s crossfade, at most
+- **V2-3 — Home layout (0.8.1, versionCode 10, with V2-2):** the photo fills the screen (1 s crossfade, at most
   2 photos held; glowing backdrop when there's none) under the Main board's dark fades. Top bar: greeting, clock,
   All apps (kept), Inputs, Settings; the one-line prayer strip and the 0.7 house card are gone. Prayer row 300 px,
   right to left: the current prayer is the 600 px hero (Now · الآن, name, time, method line, accent ring), earlier

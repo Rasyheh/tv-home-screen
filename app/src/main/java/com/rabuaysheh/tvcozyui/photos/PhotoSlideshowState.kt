@@ -26,7 +26,7 @@ import java.time.ZonedDateTime
 
 /**
  * The family-photo slideshow: scans the USB drive, picks the photo for this slot (every 3–30 min), and
- * decodes it for the full-screen background (0.9.0). Holds one photo; during the crossfade the
+ * decodes it for the full-screen background (0.8.1). Holds one photo; during the crossfade the
  * background keeps the previous one too, so at most two screen bitmaps live at a time.
  */
 @Stable

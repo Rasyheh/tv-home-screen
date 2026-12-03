@@ -57,7 +57,7 @@ fun CozyTheme(
         // Overall layout is LTR (English UI); Arabic pieces set RTL in their own composables.
         LocalLayoutDirection provides LayoutDirection.Ltr,
     ) {
-        // 0.9.0: both looks are glass over a photo with light text, so both use the dark scheme.
+        // 0.8.1: both looks are glass over a photo with light text, so both use the dark scheme.
         val scheme = darkColorScheme(
             primary = accent, onPrimary = palette.accentInk, background = palette.background,
             onBackground = palette.text, surface = palette.panel, onSurface = palette.text, border = accent,

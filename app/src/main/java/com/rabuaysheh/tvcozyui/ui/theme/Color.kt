@@ -9,7 +9,7 @@ import androidx.compose.ui.graphics.lerp
 import com.rabuaysheh.tvcozyui.prayer.Look
 
 /**
- * 0.9.0 colour set: Glass Night (v2 hi-fi dark glass) and Glass Day ("Light smoke"), both over the
+ * 0.8.1 colour set: Glass Night (v2 hi-fi dark glass) and Glass Day ("Light smoke"), both over the
  * full-screen family photo. Glass = see-through tint over a small pre-blurred copy of the photo (no live
  * blur on Android 11). Without a photo the glowing backdrop shows instead. The alert card keeps 0.7's colours.
  */
@@ -66,7 +66,7 @@ object CozyPalettes {
     private val handoffAccents = listOf(Color(0xFFF2B66D), Color(0xFFE8957A), Color(0xFF9CC5A1), Color(0xFFA8C4E0))
     private val handoffAccentNames = listOf("Amber", "Coral", "Sage", "Sky")
 
-    /** 0.9.0 night: the v2 hi-fi's dark glass over the photo (DayLooks option A). */
+    /** 0.8.1 night: the v2 hi-fi's dark glass over the photo (DayLooks option A). */
     val Night = CozyPalette(
         look = Look.NIGHT,
         background = Color(0xFF231B16),
@@ -103,7 +103,7 @@ object CozyPalettes {
         accentNames = handoffAccentNames,
     )
 
-    /** 0.9.0 day: "Light smoke" (DayLooks option D, Rasheed 2026-12-03): airier dark glass, cream text. */
+    /** 0.8.1 day: "Light smoke" (DayLooks option D, Rasheed 2026-12-03): airier dark glass, cream text. */
     val Day = CozyPalette(
         look = Look.DAY,
         background = Color(0xFF4E5A62),
@@ -142,7 +142,7 @@ object CozyPalettes {
 
     /**
      * The prayer alert card's colours: 0.7's Glass Night, kept as it was ("same v1 card"), so the card
-     * over YouTube or an HDMI input looks the same as before 0.9.0.
+     * over YouTube or an HDMI input looks the same as before 0.8.1.
      */
     val AlertCard = CozyPalette(
         look = Look.NIGHT,

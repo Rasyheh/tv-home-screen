@@ -18,7 +18,7 @@ object Countdown {
     }
 
     /**
-     * 0.9.0 prayer row, the "Next" card's big line: "42 min", "1 h 20", "1 h" (Latin digits).
+     * 0.8.1 prayer row, the "Next" card's big line: "42 min", "1 h 20", "1 h" (Latin digits).
      * Same rounding as [format], so both lines always agree.
      */
     fun english(remaining: Duration): String {

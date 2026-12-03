@@ -33,7 +33,7 @@ data class RowPrayer(
 }
 
 /**
- * The 0.9.0 prayer row (v2 hi-fi): five cards in prayer order (the UI lays them out right to left).
+ * The 0.8.1 prayer row (v2 hi-fi): five cards in prayer order (the UI lays them out right to left).
  * The current prayer is the latest one whose time has come, so Fajr stays current from sunrise until
  * Dhuhr, and Isha stays current after midnight until Fajr. Pure: the UI never works out times itself.
  */

@@ -42,7 +42,7 @@ import java.time.LocalTime
 
 private const val TABULAR = "tnum"
 
-/** Top bar, 96 px tall: greeting · clock + All apps, Inputs and Settings (0.9.0: the prayer strip moved to the prayer row). */
+/** Top bar, 96 px tall: greeting · clock + All apps, Inputs and Settings (0.8.1: the prayer strip moved to the prayer row). */
 @Composable
 fun TopBar(
     time: LocalTime,
