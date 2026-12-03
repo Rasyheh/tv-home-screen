@@ -23,7 +23,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.em
 import androidx.tv.material3.Text
 import com.rabuaysheh.tvcozyui.ui.components.Grow
@@ -36,6 +35,7 @@ import com.rabuaysheh.tvcozyui.ui.theme.CozyIcons
 import com.rabuaysheh.tvcozyui.ui.theme.Focus
 import com.rabuaysheh.tvcozyui.ui.theme.Nunito
 import com.rabuaysheh.tvcozyui.ui.theme.Tajawal
+import com.rabuaysheh.tvcozyui.ui.theme.arabicSafe
 import com.rabuaysheh.tvcozyui.ui.theme.px
 import com.rabuaysheh.tvcozyui.ui.theme.tx
 import java.time.LocalTime
@@ -81,9 +81,8 @@ private fun Greeting(greeting: Greeting) {
             fontFamily = Tajawal,
             fontWeight = FontWeight.Medium,
             fontSize = 26.tx,
-            lineHeight = 1.1.em,
             color = CozyColors.TextMuted,
-            style = androidx.tv.material3.LocalTextStyle.current.copy(textDirection = TextDirection.Rtl),
+            style = androidx.tv.material3.LocalTextStyle.current.arabicSafe(),
         )
         Text(
             text = greeting.english,
