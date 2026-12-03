@@ -10,11 +10,22 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.ImageShader
+import androidx.compose.ui.graphics.ShaderBrush
+import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.layout.findRootCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
@@ -96,13 +107,49 @@ internal fun backdropBitmap(palette: CozyPalette): ImageBitmap {
 }
 
 /**
+ * 0.8.1 frosted glass: the current photo's tiny pre-blurred copy (240×135, made once per photo by
+ * PhotoDecoder.decodeScreen), and the previous one while the photos crossfade. Each glass card draws
+ * the part of it that lies under the card, stretched to screen size: frosted glass with no live blur.
+ */
+@Stable
+class GlassPhoto {
+    var current by mutableStateOf<ImageBitmap?>(null)
+    var previous by mutableStateOf<ImageBitmap?>(null)
+    /** 0 → 1 while [current] fades in (over [previous], or over the glowing backdrop). */
+    var fade by mutableFloatStateOf(1f)
+}
+
+/** Null = no photo layer (the alert card, previews): glass is a plain tint. */
+val LocalGlassPhoto = staticCompositionLocalOf<GlassPhoto?> { null }
+
+/** Where a glass card sits on screen, for lining up its piece of the blurred photo. */
+@Stable
+private class GlassSpot {
+    var offset by mutableStateOf(Offset.Zero)
+    var root by mutableStateOf(Size.Zero)
+}
+
+/** The blurred photo as a brush in the card's own coordinates: stretched to [root], shifted by [offset]. */
+private fun glassBrush(image: ImageBitmap, offset: Offset, root: Size): ShaderBrush {
+    val shader = ImageShader(image, TileMode.Clamp, TileMode.Clamp)
+    shader.setLocalMatrix(
+        Matrix().apply {
+            setScale(root.width / image.width, root.height / image.height)
+            postTranslate(-offset.x, -offset.y)
+        },
+    )
+    return ShaderBrush(shader)
+}
+
+/**
  * A raised glass card: see-through [fill] (default: the look's surface) and a light 1.5 px edge,
- * brighter along the top. Drawn with outlines only (a rounded rect is a native draw), never paths or
- * path clips: on the TV, ~20 path-drawn cards made 95% of frames janky.
+ * brighter along the top. [frosted] (on by default for the plain surface glass) puts the blurred
+ * photo behind the tint. Drawn with outlines only (a rounded rect is a native draw, here with a bitmap
+ * shader), never paths or path clips: on the TV, ~20 path-drawn cards made 95% of frames janky.
  * [shadow]: a soft resting shadow; off by default for speed (the TV test chose it).
  */
 @Composable
-fun Modifier.glass(shape: Shape, fill: Color? = null, shadow: Boolean = false): Modifier {
+fun Modifier.glass(shape: Shape, fill: Color? = null, shadow: Boolean = false, frosted: Boolean = fill == null): Modifier {
     val p = LocalPalette.current
     val color = fill ?: p.surface
     val edge = p.glassEdge
@@ -112,8 +159,21 @@ fun Modifier.glass(shape: Shape, fill: Color? = null, shadow: Boolean = false): 
     val blur = 30.px
     val drop = 14.px
     val scale = LocalDesignScale.current
+    val photo = if (frosted) LocalGlassPhoto.current else null
+    val spot = if (photo != null) remember { GlassSpot() } else null
     return this
         .then(if (shadow) Modifier.softShadow(shape, shadowColor, blur, drop) else Modifier)
+        .then(
+            if (spot != null) {
+                Modifier.onGloballyPositioned { c ->
+                    spot.offset = c.positionInRoot()
+                    val r = c.findRootCoordinates().size
+                    spot.root = Size(r.width.toFloat(), r.height.toFloat())
+                }
+            } else {
+                Modifier
+            },
+        )
         .drawWithCache {
             val outline = shape.createOutline(size, layoutDirection, this@drawWithCache)
             val w = edgeStroke * scale * density
@@ -122,7 +182,18 @@ fun Modifier.glass(shape: Shape, fill: Color? = null, shadow: Boolean = false): 
             // stroke on every card cost frames on the TV.
             val edgeColor = lerp(edge, edgeTop, 0.35f)
             val stroke = Stroke(width = w)
+            // Reading the spot and the photos here rebuilds the brushes only when they change.
+            val root = spot?.root ?: Size.Zero
+            val at = spot?.offset ?: Offset.Zero
+            val ok = root.width > 0f && root.height > 0f
+            val now = photo?.current?.takeIf { ok }?.let { glassBrush(it, at, root) }
+            val before = photo?.previous?.takeIf { ok }?.let { glassBrush(it, at, root) }
             onDrawBehind {
+                if (photo != null) {
+                    val f = photo.fade
+                    if (before != null && f < 1f) drawOutline(outline, before, alpha = if (now == null) 1f - f else 1f)
+                    if (now != null) drawOutline(outline, now, alpha = f)
+                }
                 drawOutline(outline, color)
                 // The edge sits just inside the card: an outline half a stroke smaller, stroked.
                 translate(w / 2f, w / 2f) { drawOutline(inner, edgeColor, style = stroke) }

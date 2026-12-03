@@ -2,8 +2,6 @@ package com.rabuaysheh.tvcozyui.home
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -308,12 +306,13 @@ fun AppTile(
     val shape = tileShape(style)
     val pkg = TileKey.packageOf(tile.key)
     val banner = rememberTileImage(images, if (style == TileStyle.BIG && pkg != null) TileImages.bannerId(pkg) else null)
-    val fill = if (style == TileStyle.SMALL) CozyColors.Surface else CozyColors.tintFor(tile.name)
+    // v2: small tiles are frosted glass; big and pill tiles keep their solid tints (hi-fi).
+    val fill = if (style == TileStyle.SMALL) null else CozyColors.tintFor(tile.name)
     val base = modifier
         .size(width, style.height.px)
         .cozyFocus(interaction, shape, grow = grow)
     // v2 glass: see-through tint (or surface) with a light edge and a soft resting shadow; banners sit on top.
-    val tileModifier = (if (banner != null) base.glass(shape) else base.glass(shape, fill))
+    val tileModifier = (if (banner != null) base.glass(shape, frosted = false) else base.glass(shape, fill))
         .semantics { contentDescription = tile.name }
         .cozyHoldable(onClick = onClick, onHold = onHold)
         .cozyClickable(interaction, onClick)
@@ -419,11 +418,10 @@ private fun TileName(name: String, style: TileStyle, modifier: Modifier = Modifi
     )
 }
 
-/** The "+" tile ending every row: transparent, 3 px `line` ring inside, faint plus. */
+/** The "+" tile ending every row: frosted glass with a plus (v2 hi-fi). */
 @Composable
 fun AddTile(style: TileStyle, width: Dp, grow: Grow, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val interaction = rememberInteraction()
-    val focused by interaction.collectIsFocusedAsState()
     val shape = tileShape(style)
     Box(
         contentAlignment = Alignment.Center,
@@ -431,11 +429,10 @@ fun AddTile(style: TileStyle, width: Dp, grow: Grow, modifier: Modifier = Modifi
             .size(width, style.height.px)
             // No shadow: the tile is see-through, so a shadow under it would show inside it.
             .cozyFocus(interaction, shape, shadow = false, grow = grow)
-            // The focus ring replaces the line ring, as in the hi-fi.
-            .then(if (focused) Modifier else Modifier.border(3.px, CozyColors.Line, shape))
+            .glass(shape)
             .semantics { contentDescription = "Add an app to this row" }
             .cozyClickable(interaction, onClick),
     ) {
-        Image(CozyIcons.Plus, contentDescription = null, modifier = Modifier.size(38.px), colorFilter = ColorFilter.tint(CozyColors.TextFaint))
+        Image(CozyIcons.Plus, contentDescription = null, modifier = Modifier.size(38.px), colorFilter = ColorFilter.tint(CozyColors.TextMuted))
     }
 }

@@ -9,9 +9,9 @@ import androidx.compose.ui.graphics.lerp
 import com.rabuaysheh.tvcozyui.prayer.Look
 
 /**
- * v2 colour set: Glass Day (Morning Linen colours) and Glass Night, from the themes mock
- * (design/themes/cozy-home-themes.html). Glass = see-through fills over the glowing backdrop; there is no
- * real blur on Android 11, and none is needed because the backdrop itself has no detail.
+ * 0.8.1 colour set: Glass Night (v2 hi-fi dark glass) and Glass Day ("Light smoke"), both over the
+ * full-screen family photo. Glass = see-through tint over a small pre-blurred copy of the photo (no live
+ * blur on Android 11). Without a photo the glowing backdrop shows instead. The alert card keeps 0.7's colours.
  */
 @Immutable
 data class CozyPalette(
@@ -57,8 +57,94 @@ data class CozyPalette(
 data class Glow(val color: Color, val x: Float, val y: Float, val rx: Float, val ry: Float)
 
 object CozyPalettes {
-    // Both looks list their glows in CSS order (first one on top), as in the themes mock.
+    // Glows: only seen when there's no photo (no USB drive, no photos); CSS order, first one on top.
+    private val warmTints = listOf(
+        Color(0xFF7A3B2E), Color(0xFF5A2E33), Color(0xFF2F4F5A), Color(0xFF3E4A6B),
+        Color(0xFF4A5D3A), Color(0xFF6B4E2E), Color(0xFF5A3D57),
+    )
+    /** The handoff's accents, the same day and night (Settings slot 0–3). */
+    private val handoffAccents = listOf(Color(0xFFF2B66D), Color(0xFFE8957A), Color(0xFF9CC5A1), Color(0xFFA8C4E0))
+    private val handoffAccentNames = listOf("Amber", "Coral", "Sage", "Sky")
+
+    /** 0.8.1 night: the v2 hi-fi's dark glass over the photo (DayLooks option A). */
     val Night = CozyPalette(
+        look = Look.NIGHT,
+        background = Color(0xFF231B16),
+        glows = listOf(
+            Glow(Color(0xFF4A2A3A), 0.12f, 0.18f, 0.55f, 0.60f),
+            Glow(Color(0xFF1F1830), 0.88f, 0.12f, 0.45f, 0.55f),
+            Glow(Color(0xFF9A5A3E), 0.72f, 0.95f, 0.55f, 0.55f),
+            Glow(Color(0xFF6A3A2E), 0.08f, 0.98f, 0.50f, 0.50f),
+        ),
+        // rgba(35,27,22,.42)
+        surface = Color(0xFF231B16).copy(alpha = 0.42f),
+        surface2 = Color(0xFFF6EBDD).copy(alpha = 0.14f),
+        panel = Color(0xFF2A201A),
+        photoBg = Color(0xFF1B1511),
+        line = Color(0xFFF6EBDD).copy(alpha = 0.24f),
+        text = Color(0xFFF6EBDD),
+        textMuted = Color(0xFFE6D6C2),
+        textFaint = Color(0xFFCDBBA5),
+        accentInk = Color(0xFF231B16),
+        danger = Color(0xFFFFA494),
+        ok = Color(0xFFA8D8B0),
+        scrim = Color(0x8C140E0A),
+        top = Color(0xFFF2B66D),
+        tileText = Color(0xFFF6EBDD),
+        monoBg = Color.Black.copy(alpha = 0.22f),
+        strip = Color(0xFFF6EBDD).copy(alpha = 0.08f),
+        // rgba(246,235,221,.16), a little brighter along the top
+        glassEdge = Color(0xFFF6EBDD).copy(alpha = 0.16f),
+        glassEdgeTop = Color(0xFFF6EBDD).copy(alpha = 0.30f),
+        shadow = Color.Black.copy(alpha = 0.30f),
+        tints = warmTints,
+        tintAlpha = 1f,
+        accents = handoffAccents,
+        accentNames = handoffAccentNames,
+    )
+
+    /** 0.8.1 day: "Light smoke" (DayLooks option D, Rasheed 2026-12-03): airier dark glass, cream text. */
+    val Day = CozyPalette(
+        look = Look.DAY,
+        background = Color(0xFF4E5A62),
+        glows = listOf(
+            Glow(Color(0xFF6F93B0), 0.12f, 0.18f, 0.55f, 0.60f),
+            Glow(Color(0xFF8FA6B4), 0.88f, 0.12f, 0.45f, 0.55f),
+            Glow(Color(0xFFA07E4E), 0.72f, 0.95f, 0.55f, 0.55f),
+            Glow(Color(0xFF7E5C38), 0.08f, 0.98f, 0.50f, 0.50f),
+        ),
+        // rgba(58,46,38,.30)
+        surface = Color(0xFF3A2E26).copy(alpha = 0.30f),
+        surface2 = Color(0xFFFFF8EE).copy(alpha = 0.16f),
+        panel = Color(0xFF3A2E26),
+        photoBg = Color(0xFF2E241D),
+        line = Color(0xFFFFF8EE).copy(alpha = 0.30f),
+        text = Color(0xFFFFF8EE),
+        textMuted = Color(0xFFF1E4D2),
+        textFaint = Color(0xFFDCCDB9),
+        accentInk = Color(0xFF2A211B),
+        danger = Color(0xFFFFB0A0),
+        ok = Color(0xFFB8E6C0),
+        scrim = Color(0x6E1E1610),
+        top = Color(0xFFF2B66D),
+        tileText = Color(0xFFFFF8EE),
+        monoBg = Color.Black.copy(alpha = 0.22f),
+        strip = Color(0xFFFFF8EE).copy(alpha = 0.10f),
+        // rgba(255,248,238,.28)
+        glassEdge = Color(0xFFFFF8EE).copy(alpha = 0.28f),
+        glassEdgeTop = Color(0xFFFFF8EE).copy(alpha = 0.45f),
+        shadow = Color.Black.copy(alpha = 0.25f),
+        tints = warmTints,
+        tintAlpha = 1f,
+        accents = handoffAccents,
+        accentNames = handoffAccentNames,
+    )
+
+    /**
+     * The prayer alert card's colours: 0.7's Glass Night, kept as it was ("same v1 card"), so the card
+     * over YouTube or an HDMI input looks the same as before 0.8.1.
+     */
+    val AlertCard = CozyPalette(
         look = Look.NIGHT,
         background = Color(0xFF1A1433),
         glows = listOf(
@@ -93,43 +179,6 @@ object CozyPalettes {
         tintAlpha = 0.55f,
         accents = listOf(Color.White, Color(0xFFFFD27A), Color(0xFF7CF2DD), Color(0xFFFF9CC0)),
         accentNames = listOf("White", "Gold", "Aqua", "Rose"),
-    )
-
-    val Day = CozyPalette(
-        look = Look.DAY,
-        background = Color(0xFFFBF7F0),
-        glows = listOf(
-            Glow(Color(0xFFFFD3BA), 0.12f, 0.18f, 0.55f, 0.60f),
-            Glow(Color(0xFFDCCBFF), 0.88f, 0.12f, 0.45f, 0.55f),
-            Glow(Color(0xFFFFE6A0), 0.72f, 0.95f, 0.55f, 0.55f),
-            Glow(Color(0xFFBFEBDD), 0.08f, 0.98f, 0.50f, 0.50f),
-        ),
-        surface = Color.White.copy(alpha = 0.55f),
-        surface2 = Color.White.copy(alpha = 0.78f),
-        panel = Color(0xFFFFFDF9),
-        photoBg = Color(0xFFE8DED0),
-        line = Color(0x3D785A3C),
-        text = Color(0xFF2A211B),
-        textMuted = Color(0xFF5E5044),
-        textFaint = Color(0xFF85776A),
-        accentInk = Color.White,
-        danger = Color(0xFFB23A2A),
-        ok = Color(0xFF2E7D4F),
-        scrim = Color(0x403C2814),
-        top = Color(0xFFC8502A),
-        tileText = Color(0xFF2A211B),
-        monoBg = Color.White.copy(alpha = 0.70f),
-        strip = Color.White.copy(alpha = 0.50f),
-        glassEdge = Color.White.copy(alpha = 0.85f),
-        glassEdgeTop = Color.White,
-        shadow = Color(0xFF5A3C1E).copy(alpha = 0.16f),
-        tints = listOf(
-            Color(0xFFF9CDB8), Color(0xFFF6BFD0), Color(0xFFCBD9F6), Color(0xFFCDEBD5),
-            Color(0xFFF8E1A1), Color(0xFFDDCDF4), Color(0xFFC2E6E8),
-        ),
-        tintAlpha = 0.72f,
-        accents = listOf(Color(0xFFC8502A), Color(0xFF1F7A8C), Color(0xFF7A4FC4), Color(0xFFB0326A)),
-        accentNames = listOf("Terracotta", "Teal", "Plum", "Berry"),
     )
 
     fun of(look: Look): CozyPalette = if (look == Look.DAY) Day else Night

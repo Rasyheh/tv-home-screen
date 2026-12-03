@@ -19,3 +19,15 @@ class CountdownTest {
 
     @Test fun arabicIndicDigits() = assertEquals("٠١٢٣٤٥٦٧٨٩", Countdown.toArabicIndic("0123456789"))
 }
+
+class CountdownEnglishTest {
+    private fun en(minutes: Long, seconds: Long = 0) =
+        Countdown.english(Duration.ofMinutes(minutes).plusSeconds(seconds))
+
+    @Test fun minutesOnly() = assertEquals("42 min", en(42))
+    @Test fun hoursAndMinutes() = assertEquals("1 h 20", en(80))
+    @Test fun exactlyOneHour() = assertEquals("1 h", en(60))
+    @Test fun roundsUpLikeTheArabicLine() = assertEquals("43 min", en(42, 10))
+    @Test fun underOneMinuteShowsOne() = assertEquals("1 min", en(0, 20))
+    @Test fun longWaitAfterIsha() = assertEquals("10 h 5", en(605))
+}

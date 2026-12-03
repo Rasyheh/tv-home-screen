@@ -15,7 +15,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.IntSize
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -27,26 +26,21 @@ import java.time.ZonedDateTime
 
 /**
  * The family-photo slideshow: scans the USB drive, picks the photo for this slot (every 3–30 min), and
- * decodes it to fit the photo box. Holds one photo; during the crossfade the frame keeps the
- * previous one too, so at most two bitmaps live at a time.
+ * decodes it for the full-screen background (0.8.1). Holds one photo; during the crossfade the
+ * background keeps the previous one too, so at most two screen bitmaps live at a time.
  */
 @Stable
 class PhotoSlideshowState internal constructor() {
     /** Null until the first scan finishes. */
     var source by mutableStateOf<PhotoSource?>(null)
         internal set
-    var photo by mutableStateOf<Photo?>(null)
+    var photo by mutableStateOf<ScreenPhoto?>(null)
         internal set
     /** True when every picture in the folder failed to decode. */
     var unreadable by mutableStateOf(false)
         internal set
     var dots by mutableStateOf(0 to 0)
         internal set
-    /** The photo box's size in real pixels; decoding waits for it. */
-    var boxSize by mutableStateOf(IntSize.Zero)
-    /** The box size [photo] was decoded for. */
-    internal var decodedFor = IntSize.Zero
-
     internal var rescan by mutableIntStateOf(0)
     internal var lateRescan by mutableIntStateOf(0)
     internal var skip by mutableIntStateOf(0)
@@ -90,28 +84,25 @@ fun rememberPhotoSlideshow(now: ZonedDateTime, everyMinutes: Int = Slideshow.INT
     val date = now.toLocalDate()
     val order = remember(ready, date) { ready?.let { Slideshow.order(it.names, date) }.orEmpty() }
     val index = Slideshow.index(order.size, slot, state.skip)
-    val size = state.boxSize
 
-    LaunchedEffect(ready?.folder, order, index, size) {
+    LaunchedEffect(ready?.folder, order, index) {
         if (ready == null || order.isEmpty()) {
             state.photo = null
             state.unreadable = false
             state.dots = 0 to 0
             return@LaunchedEffect
         }
-        if (size.width <= 0 || size.height <= 0) return@LaunchedEffect
         // Already showing it (e.g. a rescan that found the same folder): keep it, no flicker.
-        if (state.photo?.name == order[index] && state.decodedFor == size) return@LaunchedEffect
+        if (state.photo?.name == order[index]) return@LaunchedEffect
         // Try this slot's photo; if it won't decode (an odd HEIC, a broken file), the next ones.
         val tries = minOf(order.size, MAX_TRIES)
         val found = withContext(Dispatchers.IO) {
             (0 until tries).firstNotNullOfOrNull { k ->
                 val i = (index + k) % order.size
-                PhotoDecoder.decode(File(ready.folder, order[i]), size.width, size.height)?.let { i to it }
+                PhotoDecoder.decodeScreen(File(ready.folder, order[i]))?.let { i to it }
             }
         }
         state.photo = found?.second
-        state.decodedFor = size
         state.unreadable = found == null
         state.dots = Slideshow.dots(order.size, found?.first ?: index)
     }
