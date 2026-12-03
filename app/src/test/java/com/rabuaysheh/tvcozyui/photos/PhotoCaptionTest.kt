@@ -69,4 +69,12 @@ class PhotoCaptionTest {
         assertEquals(null, PhotoCaption.fileDate(315_532_800_000L, now)) // 1980: a drive with a reset clock
         assertEquals(null, PhotoCaption.fileDate(now + 3 * 86_400_000L, now)) // in the future
     }
+
+    @Test fun labelShowsTheTitleElseFamilyMoments() {
+        assertEquals("Trip Awesome Jordan", PhotoCaption.labelTitle("trip-awesome-jordan.jpeg"))
+        assertEquals("عيد الفطر", PhotoCaption.labelTitle("عيد_الفطر.jpg"))
+        assertEquals("Family moments", PhotoCaption.labelTitle("IMG_20250314_102211.jpg"))
+        assertEquals("Family moments", PhotoCaption.labelTitle("DSC0042.JPG"))
+        assertEquals("Family moments", PhotoCaption.labelTitle("20250314.jpg"))
+    }
 }
