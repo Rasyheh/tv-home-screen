@@ -199,7 +199,32 @@ versionCode 13. Branch `v09-original-layout`. Not on the TV yet: installing need
    scroll in whole tile steps, so Kids corner never leaves a pill half past the left safe line.
 5. Version 0.9.0 (code 13) and this section.
 
-**Next: 0.9.1** = photo mode + its settings (not now).
+**Next: 0.9.1** = photo mode + its settings (below).
+
+---
+
+## 0.9.1 — photo mode, its settings, and aligned prayer chips — 2026-12-04
+
+Approved by Rasheed (2026-12-04 10:57 Riyadh). versionCode 14, branch `v091-photo-mode` (from `v09-original-layout`).
+Board: https://claude.ai/artifact/EvtJYdsTC2BwwXpH1DMs83#artboard-PhotoMode, in the 0.9 colours. Rasheed installs it himself.
+
+1. **Settings chips.** "Prayer alerts" is one row of five chips like "Play Adhan automatically" (left/right picks,
+   OK switches, accent = on). Every chip in both rows is the same size (equal share of the row, 76 px tall,
+   10 px apart) and shows the Arabic name over today's time, centred, so the two rows line up chip over chip.
+   An Adhan chip is dimmed when that prayer's alert is off. The five separate alert rows are gone.
+2. **Settings.** Photo mode after Off / 1 / 2 / 5 / 10 / 30 min (**default 5**, Rasheed); Show clock and next
+   prayer (on); Show photo date (on; also hides the date on the home photo card). `PhotoMode` (pure, tested).
+3. **Photo mode.** After the wait with no remote press, nothing open over Home and a USB photo to show, the home
+   screen fades out (1 s) and the photo fills the screen sharp: landscape cropped from the top third, portrait
+   whole over a blurred, darker fill. Bottom-left glass card: clock, next prayer + countdown. Bottom-right label:
+   caption from the file name, date, dots. Top: "Press any button to go back home", fades after ~4 s. Any key
+   (volume aside) brings Home back and does nothing else; the Home button too. The slideshow keeps going; the
+   alert card still shows over it; pulling the USB drive ends it. The 1920×1080 photo (~8 MB) is decoded only
+   while photo mode shows; at most two during the crossfade.
+4. Version 0.9.1 (code 14) and this section. Also: a CHANGELOG row for Rasheed's own 0.9.0 install.
+
+✅ when (on the TV): chips line up; photo mode starts after the chosen time, wakes on any key without opening
+anything, the alert card shows over it, and memory drops back after leaving it.
 
 ---
 
