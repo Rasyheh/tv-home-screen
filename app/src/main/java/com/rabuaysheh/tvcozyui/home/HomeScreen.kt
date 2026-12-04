@@ -192,7 +192,7 @@ fun HomeScreen(settings: CozySettings, store: SettingsStore, homePresses: Int = 
             if (ready) {
                 val kids = rowFocus.getValue(RowId.KIDS)
                 @Composable
-                fun RowSlot(row: RowId, style: TileStyle, modifier: Modifier, bleedEnd: Int, startsAtEdge: Boolean, endsAtEdge: Boolean, down: ((Float) -> FocusRequester)?) {
+                fun RowSlot(row: RowId, style: TileStyle, modifier: Modifier, bleedEnd: Int, endsAtEdge: Boolean, down: ((Float) -> FocusRequester)?) {
                     val focus = rowFocus.getValue(row)
                     AppRow(
                         label = row.label,
@@ -216,7 +216,6 @@ fun HomeScreen(settings: CozySettings, store: SettingsStore, homePresses: Int = 
                         },
                         modifier = modifier,
                         bleedEnd = bleedEnd.px,
-                        startsAtEdge = startsAtEdge,
                         endsAtEdge = endsAtEdge,
                         down = down,
                         focusKey = focusTarget?.takeIf { it.first == row }?.second,
@@ -224,15 +223,15 @@ fun HomeScreen(settings: CozySettings, store: SettingsStore, homePresses: Int = 
                     )
                 }
                 // Down from Watch together always lands in Kids corner, on the nearest tile (hi-fi D-pad).
-                RowSlot(RowId.WATCH, TileStyle.BIG, Modifier, SafeArea.SIDES, startsAtEdge = true, endsAtEdge = true) { x -> kids.nearest(x) }
+                RowSlot(RowId.WATCH, TileStyle.BIG, Modifier, SafeArea.SIDES, endsAtEdge = true) { x -> kids.nearest(x) }
                 Spacer(Modifier.height(36.px))
                 // Kids corner on the left line, Around the house ending on the right line (at least 64 px apart).
                 Row(
                     Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(64.px, Alignment.End),
                 ) {
-                    RowSlot(RowId.KIDS, TileStyle.PILL, Modifier.weight(1f), 32, startsAtEdge = true, endsAtEdge = false, down = null)
-                    RowSlot(RowId.HOUSE, TileStyle.SMALL, Modifier, SafeArea.SIDES, startsAtEdge = false, endsAtEdge = true, down = null)
+                    RowSlot(RowId.KIDS, TileStyle.PILL, Modifier.weight(1f), 32, endsAtEdge = false, down = null)
+                    RowSlot(RowId.HOUSE, TileStyle.SMALL, Modifier, SafeArea.SIDES, endsAtEdge = true, down = null)
                 }
             }
         }

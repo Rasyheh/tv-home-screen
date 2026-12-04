@@ -178,7 +178,7 @@ a setting: 3 / **5** (default) / 10 / 30 min. Photos stay full colour (ARGB_8888
 - Settings and Inputs screens: **mocked first** in the hi-fi style → `docs/design/cozy-home-settings-inputs.html`.
 
 ## Known issues (fix later)
-1. **Kids corner crosses the left safe line when scrolled** (found 2026-11-28, Phase 7 testing). After the row scrolls (focus moved right past the first tiles), the first visible pill (e.g. Hungry Shark) starts at about x = 58 px, ~40 px left of the 96 px safe line. Comes from the Phase 5 row scrolling (`AppRow` / `RowShrink`), not the photos. Fix: keep scrolled rows clipped/aligned to the safe line, then re-check with the real remote.
+1. ~~**Kids corner crosses the left safe line when scrolled**~~ → fixed in 0.9.0 (needs a check with the real remote): rows scroll in whole tile steps (`alignedScroll`), so a scrolled row's first visible tile starts exactly on the 96 px line; Kids corner gets a little room after its "+" so even its furthest scroll is a whole step; the clip at the line stays as a safety net. (found 2026-11-28, Phase 7 testing). After the row scrolls (focus moved right past the first tiles), the first visible pill (e.g. Hungry Shark) starts at about x = 58 px, ~40 px left of the 96 px safe line. Comes from the Phase 5 row scrolling (`AppRow` / `RowShrink`), not the photos. Fix: keep scrolled rows clipped/aligned to the safe line, then re-check with the real remote.
 2. **Memory hour with Cozy Home in front not done yet.** Phase 7 run: 94–98 MB PSS in front, 41–47 MB flat in the background (TV was on the IPTV app for most of the hour). Re-run a full hour in front when the TV is free.
 
 ## Open questions
