@@ -38,7 +38,10 @@ import com.rabuaysheh.tvcozyui.alert.AlertScheduler
 import com.rabuaysheh.tvcozyui.data.CozySettings
 import com.rabuaysheh.tvcozyui.data.LayoutStore
 import com.rabuaysheh.tvcozyui.data.SettingsStore
+import androidx.compose.foundation.shape.RoundedCornerShape
+import com.rabuaysheh.tvcozyui.photos.FrameMath
 import com.rabuaysheh.tvcozyui.photos.PhotoSlideshowState
+import com.rabuaysheh.tvcozyui.ui.components.glass
 import com.rabuaysheh.tvcozyui.photos.PhotoSource
 import com.rabuaysheh.tvcozyui.photos.rememberPhotoSlideshow
 import com.rabuaysheh.tvcozyui.prayer.DayLook
@@ -177,6 +180,7 @@ fun HomeScreen(settings: CozySettings, store: SettingsStore, homePresses: Int = 
         ) {
             TopBar(
                 time = now.toLocalTime(),
+                date = DateLine.riyadhDate(now),
                 onInputs = { inputsPanel = true },
                 onAllApps = { allApps = true },
                 allAppsRequester = allAppsRequester,
@@ -184,8 +188,9 @@ fun HomeScreen(settings: CozySettings, store: SettingsStore, homePresses: Int = 
                 settingsRequester = settingsRequester,
                 inputsRequester = inputsRequester,
             )
-            Spacer(Modifier.height(30.px))
-            PrayerCards(prayerRow, settings.alerts)
+            Spacer(Modifier.height(36.px))
+            // 0.9.0: the 0.7 frame row is back: the photo card and, on its right, the prayer box.
+            PhotoFrame(slideshow) { m -> Box(m.glass(RoundedCornerShape(FrameMath.RADIUS.px))) }
             Spacer(Modifier.height(40.px))
             if (ready) {
                 val kids = rowFocus.getValue(RowId.KIDS)
@@ -234,9 +239,6 @@ fun HomeScreen(settings: CozySettings, store: SettingsStore, homePresses: Int = 
                 }
             }
         }
-
-        // The photo label, bottom-right on the safe-area lines (under the panels, over the rows).
-        PhotoLabel(slideshow, Modifier.align(Alignment.BottomEnd).padding(end = SafeArea.SIDES.px, bottom = SafeArea.BOTTOM.px))
 
         TileMenu(
             target = menu,

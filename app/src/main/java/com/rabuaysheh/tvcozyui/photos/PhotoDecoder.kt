@@ -16,7 +16,10 @@ import java.time.LocalDateTime
  * already cropped (landscape) or blur-filled (portrait). [glass] is a tiny pre-blurred copy (240×135)
  * that the glass cards draw behind themselves; there is no live blur.
  */
-class ScreenPhoto(val name: String, val screen: Bitmap, val glass: Bitmap, val taken: LocalDateTime?)
+class ScreenPhoto(val name: String, val screen: Bitmap, val glass: Bitmap, val taken: LocalDateTime?) {
+    /** The picture the photo card shows (0.9.0 step 1: the screen copy, until the whole-photo decode). */
+    val frame: Bitmap get() = screen
+}
 
 /**
  * Decodes family photos for the full-screen background: a power-of-two sampled decode, turned upright
