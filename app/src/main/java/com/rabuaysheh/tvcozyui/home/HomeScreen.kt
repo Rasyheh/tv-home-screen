@@ -15,7 +15,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -38,6 +41,7 @@ import com.rabuaysheh.tvcozyui.alert.AlertScheduler
 import com.rabuaysheh.tvcozyui.data.CozySettings
 import com.rabuaysheh.tvcozyui.data.LayoutStore
 import com.rabuaysheh.tvcozyui.data.SettingsStore
+import com.rabuaysheh.tvcozyui.photos.PhotoMode
 import com.rabuaysheh.tvcozyui.photos.PhotoSlideshowState
 import com.rabuaysheh.tvcozyui.photos.PhotoSource
 import com.rabuaysheh.tvcozyui.photos.rememberPhotoSlideshow
@@ -80,7 +84,7 @@ private data class MenuTarget(val row: RowId, val tile: CatalogEntry, val anchor
 
 /** The cozy home screen, laid out on the hi-fi's 1920×1080 grid with its safe area. */
 @Composable
-fun HomeScreen(settings: CozySettings, store: SettingsStore, homePresses: Int = 0) {
+fun HomeScreen(settings: CozySettings, store: SettingsStore, homePresses: Int = 0, idle: IdleWatch = remember { IdleWatch() }) {
     // Phase 8: Cozy Home is the Home screen, so Back on it does nothing (there's nowhere to go back to).
     // Registered first, so the panels' own Back handlers (Settings, picker, menu, Inputs) still win while open.
     BackHandler(enabled = true) {}
@@ -167,13 +171,37 @@ fun HomeScreen(settings: CozySettings, store: SettingsStore, homePresses: Int = 
         focusTarget = RowId.WATCH to (tiles(RowId.WATCH).firstOrNull()?.key ?: ADD_KEY)
     }
 
+    // 0.9.1 photo mode: after the chosen idle time with nothing open over Home and a photo to show.
+    val homeIdle = !settingsOpen && !inputsPanel && !allApps && menu == null && pickerRow == null
+    val hasPhoto = slideshow.photo != null
+    // The timer reads the last key time only here, never in composition, so a key press doesn't recompose Home.
+    LaunchedEffect(settings.photoModeAfter, homeIdle, hasPhoto) {
+        val minutes = settings.photoModeAfter
+        val wait = PhotoMode.idleMillis(minutes) ?: return@LaunchedEffect
+        while (true) {
+            val left = wait - idle.idleMillis()
+            if (left > 0) {
+                delay(left)
+            } else {
+                if (!idle.showing && PhotoMode.shouldStart(minutes, idle.idleMillis(), hasPhoto, homeIdle)) idle.showing = true
+                delay(1_000)
+            }
+        }
+    }
+    // The USB drive pulled out (or every photo gone) ends photo mode.
+    LaunchedEffect(hasPhoto) { if (!hasPhoto && idle.showing) idle.wake() }
+    // Cards fade out (and back in) over 1 s.
+    val photoModeShown by animateFloatAsState(if (idle.showing) 1f else 0f, tween(PHOTO_MODE_FADE_MS), label = "photo mode")
+
     // v2: the glass cards draw their piece of the photo's blurred copy behind their tint.
     CompositionLocalProvider(LocalGlassPhoto provides photoLayers.glass) {
     Box(Modifier.fillMaxSize().background(CozyColors.Background)) {
         // v2: the family photo fills the screen (or the glowing backdrop with no photo), with the dark fades.
         PhotoBackground(photoLayers)
         Column(
-            Modifier.padding(start = SafeArea.SIDES.px, end = SafeArea.SIDES.px, top = SafeArea.TOP.px, bottom = SafeArea.BOTTOM.px),
+            Modifier
+                .graphicsLayer { alpha = 1f - photoModeShown }
+                .padding(start = SafeArea.SIDES.px, end = SafeArea.SIDES.px, top = SafeArea.TOP.px, bottom = SafeArea.BOTTOM.px),
         ) {
             TopBar(
                 time = now.toLocalTime(),
@@ -187,7 +215,7 @@ fun HomeScreen(settings: CozySettings, store: SettingsStore, homePresses: Int = 
             )
             Spacer(Modifier.height(36.px))
             // 0.9.0: the 0.7 frame row is back: the photo card and, on its right, the prayer box.
-            PhotoFrame(slideshow) { m -> PrayerBoxCard(prayerBox, m) }
+            PhotoFrame(slideshow, showDate = settings.showPhotoDate) { m -> PrayerBoxCard(prayerBox, m) }
             Spacer(Modifier.height(40.px))
             if (ready) {
                 val kids = rowFocus.getValue(RowId.KIDS)
@@ -234,6 +262,18 @@ fun HomeScreen(settings: CozySettings, store: SettingsStore, homePresses: Int = 
                     RowSlot(RowId.HOUSE, TileStyle.SMALL, Modifier, SafeArea.SIDES, endsAtEdge = true, down = null)
                 }
             }
+        }
+
+        // 0.9.1 photo mode over the home screen (under the toasts); composed only while it shows or fades.
+        if (photoModeShown > 0f) {
+            PhotoModeScreen(
+                slideshow = slideshow,
+                now = now,
+                box = prayerBox,
+                showClock = settings.photoModeClock,
+                showDate = settings.showPhotoDate,
+                modifier = Modifier.graphicsLayer { alpha = photoModeShown },
+            )
         }
 
         TileMenu(
@@ -416,6 +456,18 @@ fun HomeScreen(settings: CozySettings, store: SettingsStore, homePresses: Int = 
                     scope.launch { store.setAutoAdhan(prayer, on) }
                     toast.show("${prayer.english}: Adhan ${if (on) "plays by itself" else "on the Play button"}")
                 }
+                override fun photoModeAfter(minutes: Int) {
+                    scope.launch { store.setPhotoModeAfter(minutes) }
+                    toast.show(if (minutes == 0) "Photo mode off" else "Photo mode after ${PhotoMode.label(minutes)}")
+                }
+                override fun photoModeClock(on: Boolean) {
+                    scope.launch { store.setPhotoModeClock(on) }
+                    toast.show("Photo mode clock ${if (on) "on" else "off"}")
+                }
+                override fun showPhotoDate(on: Boolean) {
+                    scope.launch { store.setShowPhotoDate(on) }
+                    toast.show("Photo date ${if (on) "on" else "off"}")
+                }
                 override fun testAlert() {
                     if (!android.provider.Settings.canDrawOverlays(context)) {
                         toast.show("The card isn't allowed over other apps yet")
@@ -454,6 +506,8 @@ fun HomeScreen(settings: CozySettings, store: SettingsStore, homePresses: Int = 
  * (Settings 76 + gap 18 + half of Inputs 38), so the 22 px arrow starts 121 px in.
  */
 private const val INPUTS_POINTER_FROM_END = 121
+
+private const val PHOTO_MODE_FADE_MS = 1000
 
 private sealed interface MenuAction {
     data object Left : MenuAction

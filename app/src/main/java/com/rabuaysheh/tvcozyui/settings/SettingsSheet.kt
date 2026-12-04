@@ -38,6 +38,12 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.tv.material3.LocalTextStyle
+import com.rabuaysheh.tvcozyui.ui.theme.arabicSafe
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
@@ -61,6 +67,7 @@ import androidx.tv.material3.Text
 import com.rabuaysheh.tvcozyui.data.CozySettings
 import com.rabuaysheh.tvcozyui.home.HomeFormat
 import com.rabuaysheh.tvcozyui.prayer.DayPrayers
+import com.rabuaysheh.tvcozyui.photos.PhotoMode
 import com.rabuaysheh.tvcozyui.prayer.LookSetting
 import com.rabuaysheh.tvcozyui.prayer.Prayer
 import com.rabuaysheh.tvcozyui.photos.Slideshow
@@ -92,6 +99,9 @@ interface SettingsActions {
     fun accent(index: Int)
     fun alert(prayer: Prayer, on: Boolean)
     fun autoAdhan(prayer: Prayer, on: Boolean)
+    fun photoModeAfter(minutes: Int)
+    fun photoModeClock(on: Boolean)
+    fun showPhotoDate(on: Boolean)
     fun look(setting: LookSetting)
     fun testAlert()
     fun previewDay()
@@ -180,33 +190,25 @@ fun BoxScope.SettingsSheet(
             ) { Lines("Day and night look", "${LookNames.getValue(settings.look)} · left/right") }
 
             PanelGroupLabel("Prayer alerts · Riyadh, Umm al-Qura")
-            Prayer.entries.forEach { prayer ->
-                val on = prayer in settings.alerts
-                SettingsItem(
-                    icon = CozyIcons.Crescent,
-                    onClick = { actions.alert(prayer, !on) },
-                    dim = !on,
-                    label = "${prayer.english} alert",
-                    right = {
-                        Text(
-                            HomeFormat.clock(today[prayer].toLocalTime()),
-                            modifier = Modifier.padding(end = 8.px),
-                            fontFamily = Nunito,
-                            fontWeight = FontWeight.ExtraBold,
-                            fontSize = 24.tx,
-                            color = CozyColors.TextMuted,
-                        )
-                        Switch(on)
-                    },
-                ) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(14.px), verticalAlignment = Alignment.CenterVertically) {
-                        Text(prayer.arabic, fontFamily = Tajawal, fontWeight = FontWeight.Bold, fontSize = 28.tx, color = CozyColors.Text)
-                        Text(prayer.english, fontFamily = Nunito, fontWeight = FontWeight.Bold, fontSize = 20.tx, color = CozyColors.TextMuted)
-                    }
+            // 0.9.1: the alerts are one row of five chips, like "Play Adhan automatically" below it. Both rows'
+            // chips are the same size and line up chip over chip; each shows the Arabic name and today's time.
+            var alertPick by remember { mutableIntStateOf(0) }
+            val alertPrayer = Prayer.entries[alertPick]
+            val alertOn = alertPrayer in settings.alerts
+            SettingsItem(
+                icon = CozyIcons.Bell,
+                onClick = { actions.alert(alertPrayer, !alertOn) },
+                onLeftRight = { d -> alertPick = (alertPick + d).coerceIn(0, Prayer.entries.size - 1) },
+                label = "Prayer alert for ${alertPrayer.english}, ${if (alertOn) "on" else "off"}",
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.px)) {
+                    Lines("Prayer alerts", "${alertPrayer.english} ${if (alertOn) "on" else "off"} · left/right to pick, OK to switch")
+                    PrayerChips(today, on = settings.alerts, picked = alertPick, showPick = it)
                 }
             }
             // 0.8.0: one row with the five prayers as chips (v2 Settings mock). Left/right picks a chip,
-            // OK switches it. On = the Adhan starts by itself with the card.
+            // OK switches it. On = the Adhan starts by itself with the card. A prayer whose alert is off
+            // has its chip dimmed: with no card, there's no Adhan either.
             var autoPick by remember { mutableIntStateOf(0) }
             val pickPrayer = Prayer.entries[autoPick]
             val pickOn = pickPrayer in settings.autoAdhan
@@ -217,8 +219,9 @@ fun BoxScope.SettingsSheet(
                 label = "Play Adhan automatically for ${pickPrayer.english}, ${if (pickOn) "on" else "off"}",
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.px)) {
-                    Lines("Play Adhan automatically", "${pickPrayer.english} ${if (pickOn) "on" else "off"} · left/right to pick, OK to switch")
-                    AutoAdhanChips(settings.autoAdhan, picked = autoPick, showPick = it)
+                    val note = if (pickPrayer !in settings.alerts) " (alert off)" else ""
+                    Lines("Play Adhan automatically", "${pickPrayer.english} ${if (pickOn) "on" else "off"}$note · left/right to pick, OK to switch")
+                    PrayerChips(today, on = settings.autoAdhan, picked = autoPick, showPick = it, dimmed = Prayer.entries.toSet() - settings.alerts)
                 }
             }
             SettingsItem(
@@ -244,11 +247,33 @@ fun BoxScope.SettingsSheet(
                 label = "Change photo every ${settings.photoEvery} minutes",
             ) { Lines("Change photo every", "${settings.photoEvery} min · left/right: ${everyChoices.joinToString(" / ")}") }
             SettingsItem(
+                icon = CozyIcons.Photo,
+                onClick = { actions.showPhotoDate(!settings.showPhotoDate) },
+                label = "Show photo date, ${if (settings.showPhotoDate) "on" else "off"}",
+                right = { Switch(settings.showPhotoDate) },
+            ) { Lines("Show photo date", "Under the photo's title, from the camera or the file") }
+            SettingsItem(
                 icon = CozyIcons.Usb,
                 onClick = actions::photos,
                 label = "Photos USB",
                 right = { Chevron() },
             ) { Lines("Photos USB", photos.text, dot = photos.connected) }
+
+            PanelGroupLabel("Photo mode")
+            val after = settings.photoModeAfter
+            SettingsItem(
+                icon = CozyIcons.Photo,
+                onClick = { actions.photoModeAfter(PhotoMode.step(after, 1)) },
+                onLeftRight = { d -> actions.photoModeAfter(PhotoMode.step(after, d)) },
+                label = "Photo mode after ${PhotoMode.label(after)}",
+            ) { Lines("Photo mode after", "${PhotoMode.label(after)} with no remote press · left/right: ${PhotoMode.CHOICES_TEXT}") }
+            SettingsItem(
+                icon = CozyIcons.Crescent,
+                onClick = { actions.photoModeClock(!settings.photoModeClock) },
+                dim = after == 0,
+                label = "Show clock and next prayer in photo mode, ${if (settings.photoModeClock) "on" else "off"}",
+                right = { Switch(settings.photoModeClock) },
+            ) { Lines("Show clock and next prayer", "Small card at the bottom left of photo mode") }
 
             PanelGroupLabel("TV")
             SettingsItem(
@@ -385,32 +410,56 @@ private fun Chevron() {
 }
 
 /**
- * The five "Play Adhan automatically" chips (v2 Settings mock): Arabic names, 46 px pills.
- * On = accent fill; off = faint surface. While the row has focus, the picked chip gets a 3 px text-colour ring.
+ * Five prayer chips (0.9.1, Rasheed): every chip the same size, [CHIP_H] tall and an equal share of the
+ * row's width, 10 px apart, so the alerts row and the Adhan row line up chip over chip. Each shows the
+ * Arabic name over today's time (Latin digits), centred. On = accent fill; off = faint surface; [dimmed]
+ * chips at 40%. While the row has focus, the picked chip gets a 3 px text-colour ring.
  */
 @Composable
-private fun AutoAdhanChips(on: Set<Prayer>, picked: Int, showPick: Boolean) {
+private fun PrayerChips(today: DayPrayers, on: Set<Prayer>, picked: Int, showPick: Boolean, dimmed: Set<Prayer> = emptySet()) {
     val accent = LocalAccent.current
-    val shape = RoundedCornerShape(23.px)
-    Row(horizontalArrangement = Arrangement.spacedBy(10.px)) {
+    val shape = RoundedCornerShape(18.px)
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(CHIP_GAP.px)) {
         Prayer.entries.forEachIndexed { i, prayer ->
             val isOn = prayer in on
-            Box(
+            val ink = if (isOn) CozyColors.AccentInk else CozyColors.TextMuted
+            Column(
                 Modifier
-                    .height(46.px)
+                    .weight(1f)
+                    .height(CHIP_H.px)
+                    .alpha(if (prayer in dimmed) 0.4f else 1f)
                     .then(if (showPick && i == picked) Modifier.border(3.px, CozyColors.Text, shape) else Modifier)
-                    .background(if (isOn) accent else CozyColors.Surface, shape)
-                    .padding(horizontal = 14.px),
-                contentAlignment = Alignment.Center,
+                    .background(if (isOn) accent else CozyColors.Surface, shape),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
             ) {
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                    Text(
+                        prayer.arabic,
+                        fontFamily = Tajawal,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 20.tx,
+                        color = ink,
+                        maxLines = 1,
+                        textAlign = TextAlign.Center,
+                        style = LocalTextStyle.current.arabicSafe(),
+                    )
+                }
                 Text(
-                    prayer.arabic,
-                    fontFamily = Tajawal,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 20.tx,
-                    color = if (isOn) CozyColors.AccentInk else CozyColors.TextMuted,
+                    HomeFormat.clock(today[prayer].toLocalTime()),
+                    fontFamily = Nunito,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 18.tx,
+                    color = ink,
+                    maxLines = 1,
+                    textAlign = TextAlign.Center,
+                    style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                 )
             }
         }
     }
 }
+
+/** Prayer chips: fixed height and gap; widths are equal shares of the (identical) row width. */
+private const val CHIP_H = 76
+private const val CHIP_GAP = 10

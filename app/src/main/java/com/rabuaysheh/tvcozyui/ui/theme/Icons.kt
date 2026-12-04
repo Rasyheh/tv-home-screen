@@ -48,6 +48,8 @@ object CozyIcons {
     val PlayOutline = stroke("M8 5v14l11-7z")
     val App = stroke("M8 4h8a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4V8a4 4 0 0 1 4-4z")
     /** v2 empty photo slot (themes mock). */
+    /** 0.9.1 photo mode hint: a remote (rounded bar with a button). */
+    val Remote = stroke("M12 2a5 5 0 0 1 5 5v10a5 5 0 0 1-10 0V7a5 5 0 0 1 5-5z", "M12 6.5a1.5 1.5 0 1 0 0 3a1.5 1.5 0 1 0 0-3z")
     val Photo = stroke("M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z", "M7 10a2 2 0 1 0 4 0a2 2 0 1 0-4 0z", "M21 17l-5-5-9 8")
     /** v2 All apps button: four rounded squares. */
     val AllApps = stroke(
