@@ -167,6 +167,42 @@ a setting: 3 / **5** (default) / 10 / 30 min. Photos stay full colour (ARGB_8888
 
 ---
 
+## 0.9.0 — the original 0.7 layout back, with the 0.8 features — 2026-12-04
+
+Mock (source of truth): https://claude.ai/artifact/MBvbstbYPRgxdgXZeJtEcZ, board **Option B** (approved by Rasheed).
+versionCode 13. Branch `v09-original-layout`. Not on the TV yet: installing needs Rasheed's separate written OK.
+
+**Kept from 0.8:** auto Adhan per prayer (V2-1); the photo pipeline (sampled decode, EXIF upright, pre-blurred
+240×135 copy, EXIF/file date); photo interval 3 / 5 / 10 / 30 min; Tajawal font padding (`arabicSafe`); 0.8 colours
+(Light smoke day, dark glass night, accents amber / coral / sage / sky).
+
+**What changed (one commit each):**
+1. **0.7 layout back.** Frame row under the top bar: photo card 1133 + prayer box 567, gap 28, 340 tall (36 px
+   below the bar, 40 above Watch together, as in the mock). No house card, no one-line prayer strip, no 0.8 hero
+   prayer row, no bottom-right photo label. Top bar: greeting left (Arabic + English); right: clock 64 px
+   (tabular) with both dates on one line under it, `٢٤ جمادى الآخرة ١٤٤٨ · Fri 4 Dec 2026`, then All apps, Inputs,
+   Settings. Centre empty. `DateLine` (pure, tested): Hijri from `java.time.chrono.HijrahChronology` (Umm al-Qura,
+   built in), Arabic month names + Arabic-Indic digits; Gregorian in English; Riyadh date, so it changes at Riyadh
+   midnight (the clock still ticks per minute).
+2. **Prayer box (Option B).** Glass card, padding 16, gap 14. Left: 220 px accent card (accent 20% + 2 px inner
+   ring, no shadow), all centred, 1/3 current (`NOW · الآن`, name 28, time 22) : 2/3 next (`NEXT · التالية`, name 48,
+   time 34, countdown `بعد ٢١ د` 24 in the accent). Right: 5 rows of 52 px, Fajr top → Isha bottom, time left
+   (Latin, tabular), Arabic name right; current = thin accent outline, next = light fill, earlier 55%.
+   `PrayerRow.box` / `PrayerBox` in `:prayer` (tested); hero rule unchanged (Fajr until Dhuhr, Isha after midnight).
+3. **Photo card + background.** The photo is whole (never cropped), 5 px inside the card (top/left/bottom), corner
+   radius 23, no border; caption FAMILY MOMENTS / title from the file name / date, and the dots, as in 0.7.
+   Behind everything: the photo's pre-blurred copy stretched over the screen under a 45% dark scrim, 1 s crossfade
+   with the slideshow; the glowing look backdrop when there's no photo. The 1920×1080 screen bitmap is gone
+   (decode is now ~1 MB per photo); at most 2 photos in memory; no live blur, no shadows.
+4. **Focus + safe area.** Every app-row tile (first, middle, last, "+") grows from its centre; Rasheed accepts a
+   focused first/last tile crossing the 96 px line. Top-bar round buttons unchanged. Known issue 1 fixed: rows
+   scroll in whole tile steps, so Kids corner never leaves a pill half past the left safe line.
+5. Version 0.9.0 (code 13) and this section.
+
+**Next: 0.9.1** = photo mode + its settings (not now).
+
+---
+
 ## Decided (2026-11-25)
 - Hi-fi design is the source of truth; lo-fi is history.
 - Package name: **`com.rabuaysheh.tvcozyui`**.
