@@ -72,3 +72,56 @@ class PrayerRowTest {
         assertFalse(rowAt(day[Prayer.DHUHR]).get(1).isJumuah)
     }
 }
+
+class PrayerBoxTest {
+    private val calc = PrayerTimesCalculator()
+    private val date = LocalDate.of(2026, 11, 28)
+    private val day = calc.timesFor(date)
+
+    @Test fun mockCaseDhuhrNowAsrNextIn21Minutes() {
+        val t = day[Prayer.ASR].minusMinutes(21)
+        val box = PrayerRow.box(calc, t)
+        assertEquals(Prayer.DHUHR, box.now.prayer)
+        assertEquals(Prayer.ASR, box.next.prayer)
+        assertEquals("بعد ٢١ د", box.countdown)
+        assertEquals(5, box.rows.size)
+        assertEquals(Prayer.FAJR, box.rows.first().prayer)
+        assertEquals(Prayer.ISHA, box.rows.last().prayer)
+        assertEquals(RowState.DONE, box.rows[0].state)
+    }
+
+    @Test fun fajrIsStillNowAfterSunrise() {
+        val box = PrayerRow.box(calc, day.sunrise.plusMinutes(30))
+        assertEquals(Prayer.FAJR, box.now.prayer)
+        assertEquals(Prayer.DHUHR, box.next.prayer)
+    }
+
+    @Test fun afterMidnightIshaIsNowAndFajrNext() {
+        val box = PrayerRow.box(calc, date.atTime(1, 0).atZone(Riyadh.ZONE))
+        assertEquals(Prayer.ISHA, box.now.prayer)
+        assertEquals(Prayer.FAJR, box.next.prayer)
+        assertEquals(calc.timesFor(date.minusDays(1))[Prayer.ISHA], box.now.time)
+        assertEquals(day[Prayer.FAJR], box.next.time)
+    }
+
+    @Test fun afterIshaNextIsTomorrowsFajrWithHoursCountdown() {
+        val t = date.atTime(23, 0).atZone(Riyadh.ZONE)
+        val box = PrayerRow.box(calc, t)
+        assertEquals(Prayer.ISHA, box.now.prayer)
+        val fajr = calc.timesFor(date.plusDays(1))[Prayer.FAJR]
+        assertEquals(fajr, box.next.time)
+        assertEquals(Countdown.format(Duration.between(t, fajr)), box.countdown)
+        assertTrue(box.countdown.contains(" س")) // hours away
+
+    }
+
+    @Test fun everyMinuteOfTheDayHasOneNowAndOneNext() {
+        var t = date.atStartOfDay(Riyadh.ZONE)
+        repeat(24 * 60) {
+            val box = PrayerRow.box(calc, t)
+            assertFalse(box.now.prayer == box.next.prayer)
+            assertFalse(box.countdown.isEmpty())
+            t = t.plusMinutes(1)
+        }
+    }
+}

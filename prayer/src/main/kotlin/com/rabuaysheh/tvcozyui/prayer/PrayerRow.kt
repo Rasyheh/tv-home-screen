@@ -38,6 +38,9 @@ data class RowPrayer(
  * Dhuhr, and Isha stays current after midnight until Fajr. Pure: the UI never works out times itself.
  */
 object PrayerRow {
+    /** 0.9.0 prayer box: the same five rows, plus the current and next prayer picked out. */
+    fun box(calculator: PrayerTimesCalculator, now: ZonedDateTime): PrayerBox = PrayerBox(build(calculator, now))
+
     fun build(calculator: PrayerTimesCalculator, now: ZonedDateTime): List<RowPrayer> {
         val local = now.withZoneSameInstant(calculator.zone)
         val t = local.toInstant()
@@ -55,4 +58,15 @@ object PrayerRow {
             }
         }
     }
+}
+
+/**
+ * 0.9.0 prayer box (mock Option B): the five slim rows Fajr → Isha, and on the left the current prayer
+ * ([now], small) over the next one ([next], large, with its Arabic-Indic [countdown]).
+ */
+data class PrayerBox(val rows: List<RowPrayer>) {
+    val now: RowPrayer = rows.single { it.state == RowState.NOW }
+    val next: RowPrayer = rows.single { it.state == RowState.NEXT }
+    /** `بعد ٢١ د`, from :prayer's [Countdown] (rounded up, never 0). */
+    val countdown: String = Countdown.format(next.remaining ?: java.time.Duration.ZERO)
 }

@@ -105,7 +105,10 @@ class RowFocus {
  * One labelled row: tiles then a "+" tile. A LazyRow, so a long row scrolls sideways.
  * If the row is a little too long for its space, every tile shrinks evenly (like the hi-fi's flexbox)
  * so the "+" ends on the safe-area line; below [MIN_SHRINK] it keeps full size and scrolls instead.
- * [startsAtEdge] / [endsAtEdge]: the row's first / last tile sits on a safe-area line, so it grows inward.
+ * 0.9.0: every tile (first, last and "+" too) grows from its centre; a focused first/last tile may
+ * cross the 96 px line (Rasheed's call). A scrolled row moves in whole tile steps, so the first tile
+ * shown starts exactly on the left safe line. [endsAtEdge]: the row ends on the right safe line
+ * (Watch together), so it gets no extra end room for that alignment.
  * [down] (if set) overrides where D-pad Down goes from a tile, given that tile's centre x.
  * [focusKey]: a tile that should take focus now (after a move, add or menu close); [onFocused] clears it.
  */
@@ -122,7 +125,6 @@ fun AppRow(
     onAdd: () -> Unit,
     modifier: Modifier = Modifier,
     bleedEnd: Dp = 0.dp,
-    startsAtEdge: Boolean = false,
     endsAtEdge: Boolean = false,
     down: ((Float) -> FocusRequester)? = null,
     focusKey: String? = null,
@@ -163,8 +165,18 @@ fun AppRow(
             }
             val growRoom = tileW * ((Focus.SCALE - 1f) / 2f) + Focus.RING_PX.px + 4.px
             val density = LocalDensity.current
-            val bringSpec = remember(density, bleedStart, contentEnd, growRoom) {
-                with(density) { SafeLineBringIntoView((bleedStart + growRoom).toPx(), (contentEnd + growRoom).toPx()) }
+            // 0.9.0 (Known issue 1): scrolling goes in whole steps of one tile + gap, so a scrolled row's
+            // first visible tile starts on the safe line and none is left half past it.
+            val pitch = tileW * shrink + gap
+            val bringSpec = remember(density, bleedStart, contentEnd, growRoom, pitch) {
+                with(density) { SafeLineBringIntoView((bleedStart + growRoom).toPx(), (contentEnd + growRoom).toPx(), bleedStart.toPx(), pitch.toPx()) }
+            }
+            // So the very end of a long row is a whole step too, a row in the middle (Kids corner) gets
+            // a little extra room after its "+".
+            val alignPad = if (endsAtEdge) 0.dp else with(density) {
+                val content = bleedStart + (tileW * shrink + gap) * tiles.size + addW * shrink + contentEnd
+                val viewport = maxWidth + bleedStart + bleedEnd
+                alignEndPad(content.toPx(), viewport.toPx(), pitch.toPx()).toDp()
             }
             CompositionLocalProvider(LocalBringIntoViewSpec provides bringSpec) {
             LazyRow(
@@ -180,18 +192,16 @@ fun AppRow(
                             drawContent()
                         }
                     },
-                contentPadding = PaddingValues(start = bleedStart, end = contentEnd),
+                contentPadding = PaddingValues(start = bleedStart, end = contentEnd + alignPad),
                 horizontalArrangement = Arrangement.spacedBy(gap),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 items(tiles, key = { it.key }) { tile ->
-                    val first = tile.key == tiles.first().key
-                    val grow = if (first && startsAtEdge) Grow.FROM_START else Grow.CENTER
                     AppTile(
                         tile = tile,
                         style = style,
                         width = tileW * shrink,
-                        grow = grow,
+                        grow = Grow.CENTER,
                         images = images,
                         modifier = Modifier.animateItem().rowSlot(focus, tile.key, down),
                         onClick = { onOpen(tile) },
@@ -199,12 +209,7 @@ fun AppRow(
                     )
                 }
                 item(key = ADD_KEY) {
-                    val grow = when {
-                        endsAtEdge -> Grow.FROM_END
-                        tiles.isEmpty() && startsAtEdge -> Grow.FROM_START
-                        else -> Grow.CENTER
-                    }
-                    AddTile(style, addW * shrink, grow, Modifier.rowSlot(focus, ADD_KEY, down), onAdd)
+                    AddTile(style, addW * shrink, Grow.CENTER, Modifier.rowSlot(focus, ADD_KEY, down), onAdd)
                 }
             }
             }
@@ -215,18 +220,55 @@ fun AppRow(
 /**
  * Scrolls a focused tile so it sits at least [lead] px from the row's start (the bleed strip plus room
  * for the ring and growth) and [trail] px from its end, instead of just barely inside the row.
+ * 0.9.0: with a [pitch] (tile + gap), it scrolls in whole steps, so tiles keep starting at [origin]
+ * (the left safe line) plus whole steps: see [alignedScroll].
  */
 @OptIn(ExperimentalFoundationApi::class)
-internal class SafeLineBringIntoView(private val lead: Float, private val trail: Float) : BringIntoViewSpec {
-    override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float {
-        val start = offset - lead
-        val end = offset + size - (containerSize - trail)
-        return when {
-            start < 0f -> start
-            end > 0f -> minOf(end, start)
-            else -> 0f
-        }
+internal class SafeLineBringIntoView(
+    private val lead: Float,
+    private val trail: Float,
+    private val origin: Float = 0f,
+    private val pitch: Float = 0f,
+) : BringIntoViewSpec {
+    override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float =
+        alignedScroll(offset, size, containerSize, lead, trail, origin, pitch)
+}
+
+/**
+ * How far to scroll a row so the item at [offset] (size [size]) in a [container]-wide row is in view:
+ * at least [lead] from the start and [trail] from the end. Pure, unit-tested.
+ * With [pitch] > 0 the item lands on a step slot, [origin] + n × [pitch]: the slot nearest to where it is
+ * now among those that keep it in view. So tiles stay on one grid and the first one shown starts on the
+ * line; the answer is the same all through the scroll animation (it's asked again every frame).
+ * Falls back to the plain "just enough" distance if no slot fits.
+ */
+internal fun alignedScroll(offset: Float, size: Float, container: Float, lead: Float, trail: Float, origin: Float, pitch: Float): Float {
+    val start = offset - lead
+    val end = offset + size - (container - trail)
+    val plain = when {
+        start < 0f -> start
+        end > 0f -> minOf(end, start)
+        else -> 0f
     }
+    if (pitch <= 0f) return plain
+    val nMin = kotlin.math.ceil((lead - origin) / pitch - EPS).toInt()
+    val nMax = kotlin.math.floor((container - trail - size - origin) / pitch + EPS).toInt()
+    if (nMin > nMax) return plain
+    val n = kotlin.math.round((offset - origin) / pitch).toInt().coerceIn(nMin, nMax)
+    val d = offset - (origin + n * pitch)
+    return if (kotlin.math.abs(d) < 0.5f) 0f else d
+}
+
+private const val EPS = 0.001f
+
+/**
+ * Extra room after a long row's last item so its furthest scroll is a whole number of [pitch] steps
+ * (then even the row's end keeps its first visible tile on the safe line). 0 when it doesn't scroll.
+ */
+internal fun alignEndPad(content: Float, viewport: Float, pitch: Float): Float {
+    if (pitch <= 0f || content <= viewport) return 0f
+    val rest = (content - viewport) % pitch
+    return if (rest < 0.5f || pitch - rest < 0.5f) 0f else pitch - rest
 }
 
 /** Smallest even shrink before a row scrolls instead. */

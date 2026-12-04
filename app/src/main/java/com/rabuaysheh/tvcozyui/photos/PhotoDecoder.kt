@@ -12,24 +12,25 @@ import java.io.File
 import java.time.LocalDateTime
 
 /**
- * 0.8.0: one photo as the full-screen background. [screen] is 1920×1080 full colour (ARGB_8888, ~8 MB),
- * already cropped (landscape) or blur-filled (portrait). [glass] is a tiny pre-blurred copy (240×135)
- * that the glass cards draw behind themselves; there is no live blur.
+ * 0.9.0: one family photo. [frame] is the whole photo, upright, scaled to fit the photo card's slot
+ * (at most 760×330 hi-fi px, full colour, about 1 MB). [glass] is a tiny pre-blurred copy (240×135,
+ * the photo covering the screen's shape) that the whole-screen background and the glass cards stretch
+ * behind themselves; there is no live blur.
  */
-class ScreenPhoto(val name: String, val screen: Bitmap, val glass: Bitmap, val taken: LocalDateTime?)
+class ScreenPhoto(val name: String, val frame: Bitmap, val glass: Bitmap, val taken: LocalDateTime?)
 
 /**
- * Decodes family photos for the full-screen background: a power-of-two sampled decode, turned upright
- * (EXIF), then cropped or blur-filled to 1920×1080. Uses Android's built-in ExifInterface, no extra library.
+ * Decodes family photos: a power-of-two sampled decode, turned upright (EXIF) and scaled to the photo
+ * card's slot in one filtered draw, plus the blurred copy. Uses Android's built-in ExifInterface, no extra library.
  */
 object PhotoDecoder {
 
     /**
-     * 0.8.0 full-screen decode (PhotoFit board): landscape covers the screen (cut ⅓ top, ⅔ bottom),
-     * portrait sits whole in the centre over a blurred, darker copy. Full colour. A sampled decode keeps
-     * the temporary bitmap close to screen size (a 12 MP photo decodes at ~2000×1500, then is freed).
+     * 0.9.0 decode: the whole photo (never cropped) for the photo card, and its blurred 240×135 copy.
+     * The sampled decode keeps the temporary bitmap close to the slot's size (a 12 MP photo decodes at
+     * ~760×1000 or less, then is freed).
      */
-    fun decodeScreen(file: File, screenW: Int = ScreenMath.SCREEN_W, screenH: Int = ScreenMath.SCREEN_H): ScreenPhoto? = runCatching {
+    fun decode(file: File): ScreenPhoto? = runCatching {
         val exif = runCatching { ExifInterface(file.path) }.getOrNull()
         val degrees = rotation(exif)
         val taken = takenDate(exif, file)
@@ -40,46 +41,38 @@ object PhotoDecoder {
         val sideways = degrees == 90 || degrees == 270
         val upW = if (sideways) bounds.outHeight else bounds.outWidth
         val upH = if (sideways) bounds.outWidth else bounds.outHeight
+        val (outW, outH) = FrameMath.photoSize(upW, upH)
 
         val opts = BitmapFactory.Options().apply {
-            inSampleSize = ScreenMath.sampleSize(upW, upH, screenW, screenH)
+            inSampleSize = FrameMath.sampleSize(upW, upH, outW, outH)
             inPreferredConfig = Bitmap.Config.ARGB_8888
         }
-        val raw = BitmapFactory.decodeFile(file.path, opts) ?: return@runCatching null
-        // Turn it upright once (a small extra copy only when the photo is rotated).
-        val src = if (degrees == 0) raw else {
-            Bitmap.createBitmap(raw, 0, 0, raw.width, raw.height, Matrix().apply { postRotate(degrees.toFloat()) }, true)
-                .also { if (it !== raw) raw.recycle() }
-        }
+        val src = BitmapFactory.decodeFile(file.path, opts) ?: return@runCatching null
 
-        val out = Bitmap.createBitmap(screenW, screenH, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(out)
-        val paint = Paint(Paint.FILTER_BITMAP_FLAG)
-        if (ScreenMath.isPortrait(src.width, src.height)) {
-            // Side fill: the same photo covering the screen, shrunk to 120×68, blurred and darkened, stretched back.
-            val c = ScreenMath.cover(src.width, src.height, screenW, screenH)
-            val fill = Bitmap.createBitmap(ScreenMath.FILL_W, ScreenMath.FILL_H, Bitmap.Config.ARGB_8888)
-            Canvas(fill).drawBitmap(
-                src, Rect(c.left, c.top, c.left + c.width, c.top + c.height),
-                Rect(0, 0, fill.width, fill.height), paint,
-            )
-            blurInPlace(fill, radius = 4, darken = ScreenMath.FILL_BRIGHTNESS)
-            canvas.drawBitmap(fill, null, Rect(0, 0, screenW, screenH), paint)
-            fill.recycle()
-            val (left, width) = ScreenMath.portraitSlot(src.width, src.height, screenW, screenH)
-            canvas.drawBitmap(src, null, Rect(left, 0, left + width, screenH), paint)
-        } else {
-            val c = ScreenMath.cover(src.width, src.height, screenW, screenH)
-            canvas.drawBitmap(src, Rect(c.left, c.top, c.left + c.width, c.top + c.height), Rect(0, 0, screenW, screenH), paint)
+        // One filtered draw: rotate upright about the origin, move back into view, scale to fit.
+        val frame = Bitmap.createBitmap(outW, outH, Bitmap.Config.ARGB_8888)
+        val m = Matrix().apply {
+            postRotate(degrees.toFloat())
+            when (degrees) {
+                90 -> postTranslate(src.height.toFloat(), 0f)
+                180 -> postTranslate(src.width.toFloat(), src.height.toFloat())
+                270 -> postTranslate(0f, src.width.toFloat())
+            }
+            val w = if (sideways) src.height else src.width
+            val h = if (sideways) src.width else src.height
+            postScale(outW.toFloat() / w, outH.toFloat() / h)
         }
+        val paint = Paint(Paint.FILTER_BITMAP_FLAG)
+        Canvas(frame).drawBitmap(src, m, paint)
         src.recycle()
 
-        // The glass cards' frosted backdrop: the finished screen, shrunk to 240×135 and blurred once.
-        val glass = Bitmap.createScaledBitmap(out, ScreenMath.GLASS_W, ScreenMath.GLASS_H, true)
-            .let { if (it.isMutable) it else it.copy(Bitmap.Config.ARGB_8888, true).also { _ -> it.recycle() } }
+        // The background's blurred copy: the photo covering the screen's shape, shrunk to 240×135, blurred once.
+        val glass = Bitmap.createBitmap(ScreenMath.GLASS_W, ScreenMath.GLASS_H, Bitmap.Config.ARGB_8888)
+        val c = ScreenMath.cover(frame.width, frame.height, ScreenMath.GLASS_W, ScreenMath.GLASS_H)
+        Canvas(glass).drawBitmap(frame, Rect(c.left, c.top, c.left + c.width, c.top + c.height), Rect(0, 0, glass.width, glass.height), paint)
         blurInPlace(glass, radius = 6, darken = 1f)
-        ScreenPhoto(file.name, out, glass, taken)
-    }.onFailure { Log.w(TAG, "Couldn't decode ${file.name} for the screen", it) }.getOrNull()
+        ScreenPhoto(file.name, frame, glass, taken)
+    }.onFailure { Log.w(TAG, "Couldn't decode ${file.name}", it) }.getOrNull()
 
     private fun blurInPlace(bitmap: Bitmap, radius: Int, darken: Float) {
         val w = bitmap.width

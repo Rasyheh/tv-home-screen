@@ -11,8 +11,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -38,14 +40,22 @@ import com.rabuaysheh.tvcozyui.ui.theme.Tajawal
 import com.rabuaysheh.tvcozyui.ui.theme.arabicSafe
 import com.rabuaysheh.tvcozyui.ui.theme.px
 import com.rabuaysheh.tvcozyui.ui.theme.tx
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
+import java.time.LocalDate
 import java.time.LocalTime
 
 private const val TABULAR = "tnum"
 
-/** Top bar, 96 px tall: greeting · clock + All apps, Inputs and Settings (0.8.1: the prayer strip moved to the prayer row). */
+/**
+ * Top bar, 96 px tall: greeting on the left · clock with both dates under it, then All apps, Inputs and
+ * Settings on the right (0.9.0, mock Option B). The centre stays empty.
+ */
 @Composable
 fun TopBar(
     time: LocalTime,
+    date: LocalDate,
     onInputs: () -> Unit,
     onSettings: () -> Unit,
     settingsRequester: FocusRequester,
@@ -60,8 +70,8 @@ fun TopBar(
     ) {
         Greeting(HomeFormat.greeting(time))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Clock(time)
-            Spacer(Modifier.width((14 + 18).px))
+            Clock(time, date)
+            Spacer(Modifier.width((22 + 18).px))
             // v2: All apps, just left of Inputs.
             RoundButton(CozyIcons.AllApps, "All apps", onAllApps, Modifier.focusRequester(allAppsRequester))
             Spacer(Modifier.width(18.px))
@@ -96,27 +106,67 @@ private fun Greeting(greeting: Greeting) {
     }
 }
 
+/** 0.9.0: the clock (64 px, tabular) and under it, on one smaller line, the Hijri and Gregorian dates. */
 @Composable
-private fun Clock(time: LocalTime) {
-    Row {
-        Text(
-            text = HomeFormat.clock(time),
-            modifier = Modifier.alignByBaseline(),
-            fontFamily = Nunito,
-            fontWeight = FontWeight.ExtraBold,
-            fontSize = 46.tx,
-            letterSpacing = (-0.5).tx,
-            color = CozyColors.Text,
-            style = androidx.tv.material3.LocalTextStyle.current.copy(fontFeatureSettings = TABULAR),
-        )
-        Text(
-            text = HomeFormat.amPm(time),
-            modifier = Modifier.alignByBaseline().padding(start = 6.px),
-            fontFamily = Nunito,
-            fontWeight = FontWeight.Bold,
-            fontSize = 24.tx,
-            color = CozyColors.TextMuted,
-        )
+private fun Clock(time: LocalTime, date: LocalDate) {
+    val hijri = remember(date) { DateLine.hijri(date) }
+    val gregorian = remember(date) { DateLine.gregorian(date) }
+    // Unbounded: Tajawal's tall font padding may take the two lines a few px past the 96 px bar.
+    Column(Modifier.wrapContentHeight(unbounded = true), horizontalAlignment = Alignment.End) {
+        Row {
+            Text(
+                text = HomeFormat.clock(time),
+                modifier = Modifier.alignByBaseline(),
+                fontFamily = Nunito,
+                fontWeight = FontWeight.Black,
+                fontSize = 64.tx,
+                lineHeight = 64.tx,
+                letterSpacing = (-1).tx,
+                color = CozyColors.Text,
+                style = androidx.tv.material3.LocalTextStyle.current.copy(fontFeatureSettings = TABULAR),
+            )
+            Text(
+                text = HomeFormat.amPm(time),
+                modifier = Modifier.alignByBaseline().padding(start = 8.px),
+                fontFamily = Nunito,
+                fontWeight = FontWeight.ExtraBold,
+                fontSize = 28.tx,
+                color = CozyColors.Text,
+            )
+        }
+        Row {
+            if (hijri != null) {
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                    Text(
+                        text = hijri,
+                        modifier = Modifier.alignByBaseline(),
+                        fontFamily = Tajawal,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 22.tx,
+                        color = CozyColors.TextMuted,
+                        maxLines = 1,
+                        style = androidx.tv.material3.LocalTextStyle.current.arabicSafe(),
+                    )
+                }
+                Text(
+                    text = "·",
+                    modifier = Modifier.alignByBaseline().padding(horizontal = 12.px).graphicsLayer { alpha = 0.6f },
+                    fontFamily = Nunito,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 20.tx,
+                    color = CozyColors.TextMuted,
+                )
+            }
+            Text(
+                text = gregorian,
+                modifier = Modifier.alignByBaseline(),
+                fontFamily = Nunito,
+                fontWeight = FontWeight.Bold,
+                fontSize = 20.tx,
+                color = CozyColors.TextMuted,
+                maxLines = 1,
+            )
+        }
     }
 }
 

@@ -88,8 +88,8 @@ fun HomeScreen(settings: CozySettings, store: SettingsStore, homePresses: Int = 
     val now by rememberRiyadhNow()
     val date = now.toLocalDate()
     val today = remember(date) { calculator.timesFor(date) }
-    // v2 prayer row: current prayer = hero, next one counts down (all times from :prayer).
-    val prayerRow = remember(now) { PrayerRow.build(calculator, now) }
+    // 0.9.0 prayer box: current prayer, next one with its countdown, and the five rows (all from :prayer).
+    val prayerBox = remember(now) { PrayerRow.box(calculator, now) }
 
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -177,6 +177,7 @@ fun HomeScreen(settings: CozySettings, store: SettingsStore, homePresses: Int = 
         ) {
             TopBar(
                 time = now.toLocalTime(),
+                date = DateLine.riyadhDate(now),
                 onInputs = { inputsPanel = true },
                 onAllApps = { allApps = true },
                 allAppsRequester = allAppsRequester,
@@ -184,13 +185,14 @@ fun HomeScreen(settings: CozySettings, store: SettingsStore, homePresses: Int = 
                 settingsRequester = settingsRequester,
                 inputsRequester = inputsRequester,
             )
-            Spacer(Modifier.height(30.px))
-            PrayerCards(prayerRow, settings.alerts)
+            Spacer(Modifier.height(36.px))
+            // 0.9.0: the 0.7 frame row is back: the photo card and, on its right, the prayer box.
+            PhotoFrame(slideshow) { m -> PrayerBoxCard(prayerBox, m) }
             Spacer(Modifier.height(40.px))
             if (ready) {
                 val kids = rowFocus.getValue(RowId.KIDS)
                 @Composable
-                fun RowSlot(row: RowId, style: TileStyle, modifier: Modifier, bleedEnd: Int, startsAtEdge: Boolean, endsAtEdge: Boolean, down: ((Float) -> FocusRequester)?) {
+                fun RowSlot(row: RowId, style: TileStyle, modifier: Modifier, bleedEnd: Int, endsAtEdge: Boolean, down: ((Float) -> FocusRequester)?) {
                     val focus = rowFocus.getValue(row)
                     AppRow(
                         label = row.label,
@@ -214,7 +216,6 @@ fun HomeScreen(settings: CozySettings, store: SettingsStore, homePresses: Int = 
                         },
                         modifier = modifier,
                         bleedEnd = bleedEnd.px,
-                        startsAtEdge = startsAtEdge,
                         endsAtEdge = endsAtEdge,
                         down = down,
                         focusKey = focusTarget?.takeIf { it.first == row }?.second,
@@ -222,21 +223,18 @@ fun HomeScreen(settings: CozySettings, store: SettingsStore, homePresses: Int = 
                     )
                 }
                 // Down from Watch together always lands in Kids corner, on the nearest tile (hi-fi D-pad).
-                RowSlot(RowId.WATCH, TileStyle.BIG, Modifier, SafeArea.SIDES, startsAtEdge = true, endsAtEdge = true) { x -> kids.nearest(x) }
+                RowSlot(RowId.WATCH, TileStyle.BIG, Modifier, SafeArea.SIDES, endsAtEdge = true) { x -> kids.nearest(x) }
                 Spacer(Modifier.height(36.px))
                 // Kids corner on the left line, Around the house ending on the right line (at least 64 px apart).
                 Row(
                     Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(64.px, Alignment.End),
                 ) {
-                    RowSlot(RowId.KIDS, TileStyle.PILL, Modifier.weight(1f), 32, startsAtEdge = true, endsAtEdge = false, down = null)
-                    RowSlot(RowId.HOUSE, TileStyle.SMALL, Modifier, SafeArea.SIDES, startsAtEdge = false, endsAtEdge = true, down = null)
+                    RowSlot(RowId.KIDS, TileStyle.PILL, Modifier.weight(1f), 32, endsAtEdge = false, down = null)
+                    RowSlot(RowId.HOUSE, TileStyle.SMALL, Modifier, SafeArea.SIDES, endsAtEdge = true, down = null)
                 }
             }
         }
-
-        // The photo label, bottom-right on the safe-area lines (under the panels, over the rows).
-        PhotoLabel(slideshow, Modifier.align(Alignment.BottomEnd).padding(end = SafeArea.SIDES.px, bottom = SafeArea.BOTTOM.px))
 
         TileMenu(
             target = menu,
