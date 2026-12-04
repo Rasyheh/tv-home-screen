@@ -17,7 +17,7 @@ import java.time.LocalDateTime
  * the photo covering the screen's shape) that the whole-screen background and the glass cards stretch
  * behind themselves; there is no live blur.
  */
-class ScreenPhoto(val name: String, val frame: Bitmap, val glass: Bitmap, val taken: LocalDateTime?)
+class ScreenPhoto(val name: String, val frame: Bitmap, val glass: Bitmap, val taken: LocalDateTime?, val path: String = "")
 
 /**
  * Decodes family photos: a power-of-two sampled decode, turned upright (EXIF) and scaled to the photo
@@ -71,8 +71,53 @@ object PhotoDecoder {
         val c = ScreenMath.cover(frame.width, frame.height, ScreenMath.GLASS_W, ScreenMath.GLASS_H)
         Canvas(glass).drawBitmap(frame, Rect(c.left, c.top, c.left + c.width, c.top + c.height), Rect(0, 0, glass.width, glass.height), paint)
         blurInPlace(glass, radius = 6, darken = 1f)
-        ScreenPhoto(file.name, frame, glass, taken)
+        ScreenPhoto(file.name, frame, glass, taken, file.path)
     }.onFailure { Log.w(TAG, "Couldn't decode ${file.name}", it) }.getOrNull()
+
+    /**
+     * 0.9.1 photo mode (PhotoFit board): the photo at full screen size, 1920×1080 full colour (~8 MB).
+     * Landscape covers the screen (cut ⅓ top, ⅔ bottom); portrait sits whole in the centre over a
+     * blurred, darker copy. Decoded only while photo mode shows; the caller drops it on the way out.
+     */
+    fun decodeScreen(file: File, screenW: Int = ScreenMath.SCREEN_W, screenH: Int = ScreenMath.SCREEN_H): Bitmap? = runCatching {
+        val exif = runCatching { ExifInterface(file.path) }.getOrNull()
+        val degrees = rotation(exif)
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(file.path, bounds)
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@runCatching null
+        val sideways = degrees == 90 || degrees == 270
+        val upW = if (sideways) bounds.outHeight else bounds.outWidth
+        val upH = if (sideways) bounds.outWidth else bounds.outHeight
+
+        val opts = BitmapFactory.Options().apply {
+            inSampleSize = ScreenMath.sampleSize(upW, upH, screenW, screenH)
+            inPreferredConfig = Bitmap.Config.ARGB_8888
+        }
+        val raw = BitmapFactory.decodeFile(file.path, opts) ?: return@runCatching null
+        // Turn it upright once (a small extra copy only when the photo is rotated).
+        val src = if (degrees == 0) raw else {
+            Bitmap.createBitmap(raw, 0, 0, raw.width, raw.height, Matrix().apply { postRotate(degrees.toFloat()) }, true)
+                .also { if (it !== raw) raw.recycle() }
+        }
+        val out = Bitmap.createBitmap(screenW, screenH, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(out)
+        val paint = Paint(Paint.FILTER_BITMAP_FLAG)
+        val c = ScreenMath.cover(src.width, src.height, screenW, screenH)
+        if (ScreenMath.isPortrait(src.width, src.height)) {
+            // Side fill: the same photo covering the screen, shrunk to 120×68, blurred and darkened, stretched back.
+            val fill = Bitmap.createBitmap(ScreenMath.FILL_W, ScreenMath.FILL_H, Bitmap.Config.ARGB_8888)
+            Canvas(fill).drawBitmap(src, Rect(c.left, c.top, c.left + c.width, c.top + c.height), Rect(0, 0, fill.width, fill.height), paint)
+            blurInPlace(fill, radius = 4, darken = ScreenMath.FILL_BRIGHTNESS)
+            canvas.drawBitmap(fill, null, Rect(0, 0, screenW, screenH), paint)
+            fill.recycle()
+            val (left, width) = ScreenMath.portraitSlot(src.width, src.height, screenW, screenH)
+            canvas.drawBitmap(src, null, Rect(left, 0, left + width, screenH), paint)
+        } else {
+            canvas.drawBitmap(src, Rect(c.left, c.top, c.left + c.width, c.top + c.height), Rect(0, 0, screenW, screenH), paint)
+        }
+        src.recycle()
+        out
+    }.onFailure { Log.w(TAG, "Couldn't decode ${file.name} for photo mode", it) }.getOrNull()
 
     private fun blurInPlace(bitmap: Bitmap, radius: Int, darken: Float) {
         val w = bitmap.width

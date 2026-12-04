@@ -66,18 +66,18 @@ private sealed interface FrameContent {
  * order and the safe area are untouched.
  */
 @Composable
-fun PhotoFrame(slideshow: PhotoSlideshowState, side: @Composable (Modifier) -> Unit) {
+fun PhotoFrame(slideshow: PhotoSlideshowState, showDate: Boolean = true, side: @Composable (Modifier) -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth().height(FrameMath.FRAME_H.px),
         horizontalArrangement = Arrangement.spacedBy(FrameMath.GAP.px),
     ) {
-        PhotoCard(slideshow, Modifier.width(FrameMath.PHOTO_CARD_W.px).fillMaxHeight())
+        PhotoCard(slideshow, showDate, Modifier.width(FrameMath.PHOTO_CARD_W.px).fillMaxHeight())
         side(Modifier.width(FrameMath.PRAYER_BOX_W.px).fillMaxHeight())
     }
 }
 
 @Composable
-private fun PhotoCard(slideshow: PhotoSlideshowState, modifier: Modifier) {
+private fun PhotoCard(slideshow: PhotoSlideshowState, showDate: Boolean, modifier: Modifier) {
     val shape = RoundedCornerShape(FrameMath.RADIUS.px)
     val photo = slideshow.photo
     val content: FrameContent = if (photo != null) {
@@ -105,7 +105,7 @@ private fun PhotoCard(slideshow: PhotoSlideshowState, modifier: Modifier) {
                         Caption(
                             left = FrameMath.captionLeft(w).px,
                             title = PhotoCaption.title(c.photo.name),
-                            subtitle = PhotoCaption.date(c.photo.taken),
+                            subtitle = if (showDate) PhotoCaption.date(c.photo.taken) else null,
                         )
                     }
                     is FrameContent.Empty -> {

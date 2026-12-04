@@ -1,12 +1,14 @@
 package com.rabuaysheh.tvcozyui.data
 
 import android.content.Context
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.rabuaysheh.tvcozyui.prayer.LookSetting
 import com.rabuaysheh.tvcozyui.prayer.Prayer
+import com.rabuaysheh.tvcozyui.photos.PhotoMode
 import com.rabuaysheh.tvcozyui.photos.Slideshow
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -24,6 +26,12 @@ data class CozySettings(
     val look: LookSetting = LookSetting.AUTO,
     /** 0.8.0: "Change photo every" 3 / 5 / 10 / 30 minutes. */
     val photoEvery: Int = Slideshow.INTERVAL_MINUTES,
+    /** 0.9.1: photo mode after this many idle minutes (0 = Off). */
+    val photoModeAfter: Int = PhotoMode.DEFAULT_AFTER,
+    /** 0.9.1: photo mode's bottom-left card (clock and next prayer). */
+    val photoModeClock: Boolean = true,
+    /** 0.9.1: the photo's date on its caption / label. */
+    val showPhotoDate: Boolean = true,
 )
 
 /** Settings on disk (Jetpack DataStore, app-private). Read by the home screen and the alarm receivers. */
@@ -37,12 +45,21 @@ class SettingsStore(context: Context) {
             autoAdhan = prefs[AUTO_ADHAN]?.let(::decodePrayers) ?: Prayer.entries.toSet(),
             look = prefs[LOOK]?.let { name -> LookSetting.entries.firstOrNull { it.name == name } } ?: LookSetting.AUTO,
             photoEvery = prefs[PHOTO_EVERY]?.takeIf { it in Slideshow.INTERVAL_CHOICES } ?: Slideshow.INTERVAL_MINUTES,
+            photoModeAfter = PhotoMode.sanitize(prefs[PHOTO_MODE_AFTER]),
+            photoModeClock = prefs[PHOTO_MODE_CLOCK] ?: true,
+            showPhotoDate = prefs[PHOTO_DATE] ?: true,
         )
     }
 
     suspend fun setLook(look: LookSetting) = store.edit { it[LOOK] = look.name }
 
     suspend fun setPhotoEvery(minutes: Int) = store.edit { it[PHOTO_EVERY] = minutes }
+
+    suspend fun setPhotoModeAfter(minutes: Int) = store.edit { it[PHOTO_MODE_AFTER] = PhotoMode.sanitize(minutes) }
+
+    suspend fun setPhotoModeClock(on: Boolean) = store.edit { it[PHOTO_MODE_CLOCK] = on }
+
+    suspend fun setShowPhotoDate(on: Boolean) = store.edit { it[PHOTO_DATE] = on }
 
     suspend fun current(): CozySettings = settings.first()
 
@@ -66,6 +83,9 @@ class SettingsStore(context: Context) {
         val AUTO_ADHAN = stringPreferencesKey("auto_adhan")
         val LOOK = stringPreferencesKey("look")
         val PHOTO_EVERY = intPreferencesKey("photo_every")
+        val PHOTO_MODE_AFTER = intPreferencesKey("photo_mode_after")
+        val PHOTO_MODE_CLOCK = booleanPreferencesKey("photo_mode_clock")
+        val PHOTO_DATE = booleanPreferencesKey("photo_date")
 
         // "FAJR,ASR"; an empty string means every alert is off. Unknown names are ignored.
         fun encodePrayers(set: Set<Prayer>): String = Prayer.entries.filter { it in set }.joinToString(",") { it.name }
