@@ -108,7 +108,7 @@ internal fun backdropBitmap(palette: CozyPalette): ImageBitmap {
 
 /**
  * 0.8.1 frosted glass: the current photo's tiny pre-blurred copy (240×135, made once per photo by
- * PhotoDecoder.decodeScreen), and the previous one while the photos crossfade. Each glass card draws
+ * PhotoDecoder.decode; 0.9.0 also stretches it over the whole screen as the background), and the previous one while the photos crossfade. Each glass card draws
  * the part of it that lies under the card, stretched to screen size: frosted glass with no live blur.
  */
 @Stable

@@ -26,8 +26,9 @@ import java.time.ZonedDateTime
 
 /**
  * The family-photo slideshow: scans the USB drive, picks the photo for this slot (every 3–30 min), and
- * decodes it for the full-screen background (0.8.1). Holds one photo; during the crossfade the
- * background keeps the previous one too, so at most two screen bitmaps live at a time.
+ * decodes it whole for the photo card plus its blurred copy for the background (0.9.0). Holds one photo;
+ * during the 1 s crossfade the card and background keep the previous one too, so at most two photos
+ * live at a time.
  */
 @Stable
 class PhotoSlideshowState internal constructor() {
@@ -99,7 +100,7 @@ fun rememberPhotoSlideshow(now: ZonedDateTime, everyMinutes: Int = Slideshow.INT
         val found = withContext(Dispatchers.IO) {
             (0 until tries).firstNotNullOfOrNull { k ->
                 val i = (index + k) % order.size
-                PhotoDecoder.decodeScreen(File(ready.folder, order[i]))?.let { i to it }
+                PhotoDecoder.decode(File(ready.folder, order[i]))?.let { i to it }
             }
         }
         state.photo = found?.second
