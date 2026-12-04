@@ -38,6 +38,7 @@ import com.rabuaysheh.tvcozyui.alert.AlertScheduler
 import com.rabuaysheh.tvcozyui.data.CozySettings
 import com.rabuaysheh.tvcozyui.data.LayoutStore
 import com.rabuaysheh.tvcozyui.data.SettingsStore
+import com.rabuaysheh.tvcozyui.photos.PhotoMode
 import com.rabuaysheh.tvcozyui.photos.PhotoSlideshowState
 import com.rabuaysheh.tvcozyui.photos.PhotoSource
 import com.rabuaysheh.tvcozyui.photos.rememberPhotoSlideshow
@@ -187,7 +188,7 @@ fun HomeScreen(settings: CozySettings, store: SettingsStore, homePresses: Int = 
             )
             Spacer(Modifier.height(36.px))
             // 0.9.0: the 0.7 frame row is back: the photo card and, on its right, the prayer box.
-            PhotoFrame(slideshow) { m -> PrayerBoxCard(prayerBox, m) }
+            PhotoFrame(slideshow, showDate = settings.showPhotoDate) { m -> PrayerBoxCard(prayerBox, m) }
             Spacer(Modifier.height(40.px))
             if (ready) {
                 val kids = rowFocus.getValue(RowId.KIDS)
@@ -415,6 +416,18 @@ fun HomeScreen(settings: CozySettings, store: SettingsStore, homePresses: Int = 
                 override fun autoAdhan(prayer: Prayer, on: Boolean) {
                     scope.launch { store.setAutoAdhan(prayer, on) }
                     toast.show("${prayer.english}: Adhan ${if (on) "plays by itself" else "on the Play button"}")
+                }
+                override fun photoModeAfter(minutes: Int) {
+                    scope.launch { store.setPhotoModeAfter(minutes) }
+                    toast.show(if (minutes == 0) "Photo mode off" else "Photo mode after ${PhotoMode.label(minutes)}")
+                }
+                override fun photoModeClock(on: Boolean) {
+                    scope.launch { store.setPhotoModeClock(on) }
+                    toast.show("Photo mode clock ${if (on) "on" else "off"}")
+                }
+                override fun showPhotoDate(on: Boolean) {
+                    scope.launch { store.setShowPhotoDate(on) }
+                    toast.show("Photo date ${if (on) "on" else "off"}")
                 }
                 override fun testAlert() {
                     if (!android.provider.Settings.canDrawOverlays(context)) {

@@ -67,6 +67,7 @@ import androidx.tv.material3.Text
 import com.rabuaysheh.tvcozyui.data.CozySettings
 import com.rabuaysheh.tvcozyui.home.HomeFormat
 import com.rabuaysheh.tvcozyui.prayer.DayPrayers
+import com.rabuaysheh.tvcozyui.photos.PhotoMode
 import com.rabuaysheh.tvcozyui.prayer.LookSetting
 import com.rabuaysheh.tvcozyui.prayer.Prayer
 import com.rabuaysheh.tvcozyui.photos.Slideshow
@@ -98,6 +99,9 @@ interface SettingsActions {
     fun accent(index: Int)
     fun alert(prayer: Prayer, on: Boolean)
     fun autoAdhan(prayer: Prayer, on: Boolean)
+    fun photoModeAfter(minutes: Int)
+    fun photoModeClock(on: Boolean)
+    fun showPhotoDate(on: Boolean)
     fun look(setting: LookSetting)
     fun testAlert()
     fun previewDay()
@@ -243,11 +247,33 @@ fun BoxScope.SettingsSheet(
                 label = "Change photo every ${settings.photoEvery} minutes",
             ) { Lines("Change photo every", "${settings.photoEvery} min · left/right: ${everyChoices.joinToString(" / ")}") }
             SettingsItem(
+                icon = CozyIcons.Photo,
+                onClick = { actions.showPhotoDate(!settings.showPhotoDate) },
+                label = "Show photo date, ${if (settings.showPhotoDate) "on" else "off"}",
+                right = { Switch(settings.showPhotoDate) },
+            ) { Lines("Show photo date", "Under the photo's title, from the camera or the file") }
+            SettingsItem(
                 icon = CozyIcons.Usb,
                 onClick = actions::photos,
                 label = "Photos USB",
                 right = { Chevron() },
             ) { Lines("Photos USB", photos.text, dot = photos.connected) }
+
+            PanelGroupLabel("Photo mode")
+            val after = settings.photoModeAfter
+            SettingsItem(
+                icon = CozyIcons.Photo,
+                onClick = { actions.photoModeAfter(PhotoMode.step(after, 1)) },
+                onLeftRight = { d -> actions.photoModeAfter(PhotoMode.step(after, d)) },
+                label = "Photo mode after ${PhotoMode.label(after)}",
+            ) { Lines("Photo mode after", "${PhotoMode.label(after)} with no remote press · left/right: ${PhotoMode.CHOICES_TEXT}") }
+            SettingsItem(
+                icon = CozyIcons.Crescent,
+                onClick = { actions.photoModeClock(!settings.photoModeClock) },
+                dim = after == 0,
+                label = "Show clock and next prayer in photo mode, ${if (settings.photoModeClock) "on" else "off"}",
+                right = { Switch(settings.photoModeClock) },
+            ) { Lines("Show clock and next prayer", "Small card at the bottom left of photo mode") }
 
             PanelGroupLabel("TV")
             SettingsItem(
