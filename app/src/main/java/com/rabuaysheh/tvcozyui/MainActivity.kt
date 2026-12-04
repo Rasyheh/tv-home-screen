@@ -3,6 +3,8 @@ package com.rabuaysheh.tvcozyui
 import android.content.Intent
 import android.os.Bundle
 import android.util.Log
+import android.view.KeyEvent
+import com.rabuaysheh.tvcozyui.home.IdleWatch
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
@@ -30,10 +32,41 @@ class MainActivity : ComponentActivity() {
     /** Counts Home button presses that reach the running Cozy Home; the screen resets on each one. */
     private val homePresses = mutableIntStateOf(0)
 
+    /** 0.9.1 photo mode: every key restarts the wait; while photo mode shows, a key only brings Home back. */
+    private val idle = IdleWatch()
+
+    /** The key that woke photo mode: its repeats and its release are swallowed too. */
+    private var swallowKey = KeyEvent.KEYCODE_UNKNOWN
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        val code = event.keyCode
+        // Volume and mute keep working in photo mode and don't count as "using Home".
+        if (code == KeyEvent.KEYCODE_VOLUME_UP || code == KeyEvent.KEYCODE_VOLUME_DOWN || code == KeyEvent.KEYCODE_VOLUME_MUTE) {
+            return super.dispatchKeyEvent(event)
+        }
+        if (code == swallowKey && code != KeyEvent.KEYCODE_UNKNOWN) {
+            if (event.action == KeyEvent.ACTION_UP) swallowKey = KeyEvent.KEYCODE_UNKNOWN
+            return true
+        }
+        if (event.action == KeyEvent.ACTION_DOWN) {
+            if (idle.showing) {
+                // Any button brings Home back and does nothing else (no tile opens, Back doesn't go anywhere).
+                idle.wake()
+                swallowKey = code
+                return true
+            }
+            idle.touch()
+        }
+        return super.dispatchKeyEvent(event)
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         // singleTask: the Home button lands here instead of starting a new Cozy Home.
-        if (intent.hasCategory(Intent.CATEGORY_HOME)) homePresses.intValue++
+        if (intent.hasCategory(Intent.CATEGORY_HOME)) {
+            homePresses.intValue++
+            idle.wake()
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -50,7 +83,7 @@ class MainActivity : ComponentActivity() {
             } else {
                 // v2: Glass Day from sunrise, Glass Night from Maghrib (or as set in Settings).
                 CozyTheme(look = lookAt(lookNow, current.look), accentIndex = current.accent) {
-                    HomeScreen(settings = current, store = store, homePresses = homePresses.intValue)
+                    HomeScreen(settings = current, store = store, homePresses = homePresses.intValue, idle = idle)
                 }
             }
         }
@@ -59,6 +92,8 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         stayOpaque()
+        // Coming back to Home (from an app, an input, the alert card) counts as using it.
+        idle.wake()
         // Opening Home is a good moment to make sure the next prayer alarm is set.
         lifecycleScope.launch { AlertScheduler.reschedule(this@MainActivity) }
     }
