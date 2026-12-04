@@ -38,10 +38,7 @@ import com.rabuaysheh.tvcozyui.alert.AlertScheduler
 import com.rabuaysheh.tvcozyui.data.CozySettings
 import com.rabuaysheh.tvcozyui.data.LayoutStore
 import com.rabuaysheh.tvcozyui.data.SettingsStore
-import androidx.compose.foundation.shape.RoundedCornerShape
-import com.rabuaysheh.tvcozyui.photos.FrameMath
 import com.rabuaysheh.tvcozyui.photos.PhotoSlideshowState
-import com.rabuaysheh.tvcozyui.ui.components.glass
 import com.rabuaysheh.tvcozyui.photos.PhotoSource
 import com.rabuaysheh.tvcozyui.photos.rememberPhotoSlideshow
 import com.rabuaysheh.tvcozyui.prayer.DayLook
@@ -91,8 +88,8 @@ fun HomeScreen(settings: CozySettings, store: SettingsStore, homePresses: Int = 
     val now by rememberRiyadhNow()
     val date = now.toLocalDate()
     val today = remember(date) { calculator.timesFor(date) }
-    // v2 prayer row: current prayer = hero, next one counts down (all times from :prayer).
-    val prayerRow = remember(now) { PrayerRow.build(calculator, now) }
+    // 0.9.0 prayer box: current prayer, next one with its countdown, and the five rows (all from :prayer).
+    val prayerBox = remember(now) { PrayerRow.box(calculator, now) }
 
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -190,7 +187,7 @@ fun HomeScreen(settings: CozySettings, store: SettingsStore, homePresses: Int = 
             )
             Spacer(Modifier.height(36.px))
             // 0.9.0: the 0.7 frame row is back: the photo card and, on its right, the prayer box.
-            PhotoFrame(slideshow) { m -> Box(m.glass(RoundedCornerShape(FrameMath.RADIUS.px))) }
+            PhotoFrame(slideshow) { m -> PrayerBoxCard(prayerBox, m) }
             Spacer(Modifier.height(40.px))
             if (ready) {
                 val kids = rowFocus.getValue(RowId.KIDS)
