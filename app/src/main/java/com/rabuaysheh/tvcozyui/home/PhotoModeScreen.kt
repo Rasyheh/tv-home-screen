@@ -90,7 +90,7 @@ class IdleWatch {
 
 /**
  * 0.9.1 photo mode (V2-HANDOFF §4, board PhotoMode, 0.9 colours): the family photo sharp over the whole
- * screen (landscape cropped from the top third, portrait whole over a blurred, darker fill), a light
+ * screen (0.9.2: always whole; a photo that isn't 16:9 sits over a blurred, darker copy of itself), a light
  * shade at the bottom, the "Press any button" hint at the top (fades after ~4 s), the clock + next prayer
  * card bottom-left ([showClock]) and the photo label bottom-right. Everything inside the safe area.
  * The 1920×1080 photo is decoded only while this is on screen; at most two during the 1 s crossfade.
