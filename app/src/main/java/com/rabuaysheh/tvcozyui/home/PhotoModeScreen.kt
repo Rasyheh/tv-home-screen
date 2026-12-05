@@ -10,6 +10,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
@@ -22,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -46,6 +49,8 @@ import androidx.tv.material3.Text
 import com.rabuaysheh.tvcozyui.photos.PhotoCaption
 import com.rabuaysheh.tvcozyui.photos.PhotoDecoder
 import com.rabuaysheh.tvcozyui.photos.PhotoSlideshowState
+import com.rabuaysheh.tvcozyui.photos.ScreenPhoto
+import com.rabuaysheh.tvcozyui.photos.Slideshow
 import com.rabuaysheh.tvcozyui.prayer.Countdown
 import com.rabuaysheh.tvcozyui.prayer.PrayerBox
 import com.rabuaysheh.tvcozyui.ui.components.glass
@@ -249,12 +254,50 @@ private fun PhotoModeLabel(slideshow: PhotoSlideshowState, showDate: Boolean, mo
     val photo = slideshow.photo ?: return
     val shape = RoundedCornerShape(36.px)
     val (pages, page) = slideshow.dots
-    Row(
+    val every = slideshow.everyMinutes
+    val secondsLeft = rememberPhotoSecondsLeft(every)
+    Column(
         modifier = modifier
             .widthIn(max = LABEL_MAX_W.px)
-            .height(72.px)
+            .width(IntrinsicSize.Max)
             .glass(shape)
             .padding(horizontal = 28.px),
+    ) {
+        LabelLine(photo, showDate, pages, page)
+        // 0.9.2: "Next photo in 0:42" and a bar that drains until the next photo; only when there's a next one.
+        if (slideshow.count > 1) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(bottom = COUNTDOWN_BOTTOM.px),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.px),
+            ) {
+                NextPhotoText(secondsLeft)
+                PhotoCountdownBar(secondsLeft, every, Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+/** "Next photo in m:ss": its own scope, so the once-a-second tick recomposes only this text. */
+@Composable
+private fun NextPhotoText(secondsLeft: State<Int>) {
+    Text(
+        "Next photo in ${Slideshow.label(secondsLeft.value)}",
+        fontFamily = Nunito,
+        fontWeight = FontWeight.Bold,
+        fontSize = 18.tx,
+        color = CozyColors.TextFaint,
+        maxLines = 1,
+        softWrap = false,
+        style = LocalTextStyle.current.copy(fontFeatureSettings = TABULAR),
+    )
+}
+
+/** Photo icon · caption · date · dots: the label's 72 px line. */
+@Composable
+private fun LabelLine(photo: ScreenPhoto, showDate: Boolean, pages: Int, page: Int) {
+    Row(
+        modifier = Modifier.height(72.px),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.px),
     ) {
@@ -316,4 +359,6 @@ private const val HINT_ALPHA = 0.85f
 private const val BOTTOM = 54
 /** The label never grows past this (hi-fi px); a longer caption ends in "…". */
 private const val LABEL_MAX_W = 900
+/** Space under the countdown line, inside the label (hi-fi px). */
+private const val COUNTDOWN_BOTTOM = 20
 private val SHADE = Color(0xFF140E0A)
