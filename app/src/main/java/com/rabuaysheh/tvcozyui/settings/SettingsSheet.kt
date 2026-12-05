@@ -75,6 +75,8 @@ import com.rabuaysheh.tvcozyui.ui.components.PanelGroupLabel
 import com.rabuaysheh.tvcozyui.ui.components.cozyClickable
 import com.rabuaysheh.tvcozyui.ui.components.rememberInteraction
 import com.rabuaysheh.tvcozyui.ui.theme.CozyColors
+import com.rabuaysheh.tvcozyui.ui.theme.CozyPalettes
+import com.rabuaysheh.tvcozyui.ui.theme.CozyThemeId
 import com.rabuaysheh.tvcozyui.ui.theme.CozyEasing
 import com.rabuaysheh.tvcozyui.ui.theme.CozyIcons
 import com.rabuaysheh.tvcozyui.ui.theme.LocalAccent
@@ -96,7 +98,7 @@ data class PhotosStatus(val text: String, val connected: Boolean)
 
 /** Everything the sheet can ask for; HomeScreen saves it and shows the toasts. */
 interface SettingsActions {
-    fun accent(index: Int)
+    fun theme(theme: CozyThemeId)
     fun alert(prayer: Prayer, on: Boolean)
     fun autoAdhan(prayer: Prayer, on: Boolean)
     fun photoModeAfter(minutes: Int)
@@ -171,16 +173,17 @@ fun BoxScope.SettingsSheet(
             verticalArrangement = Arrangement.spacedBy(6.px),
         ) {
             PanelGroupLabel("Look")
-            val accent = settings.accent
-            val accentNames = CozyColors.AccentNames
+            // 0.9.2: Theme replaces "Accent colour"; each theme brings its own day/night colours and ring.
+            val themes = CozyThemeId.entries
+            val themeIndex = themes.indexOf(settings.theme)
             SettingsItem(
                 icon = CozyIcons.Palette,
-                onClick = { actions.accent((accent + 1) % accentNames.size) },
-                onLeftRight = { d -> actions.accent((accent + d + accentNames.size) % accentNames.size) },
+                onClick = { actions.theme(themes[(themeIndex + 1) % themes.size]) },
+                onLeftRight = { d -> actions.theme(themes[Math.floorMod(themeIndex + d, themes.size)]) },
                 modifier = Modifier.focusRequester(first),
-                label = "Accent colour",
-                right = { Swatches(accent) },
-            ) { Lines("Accent colour", "${accentNames.getOrElse(accent) { accentNames[0] }} · left/right to change") }
+                label = "Theme, ${settings.theme.english}",
+                right = { ThemeDots(settings.theme) },
+            ) { Lines("Theme", "${settings.theme.english} · left/right to change") }
             val looks = LookSetting.entries
             val lookIndex = looks.indexOf(settings.look)
             SettingsItem(
@@ -390,24 +393,30 @@ private fun Switch(on: Boolean) {
     }
 }
 
-/** The four accent swatches (48 px, 14 apart); the chosen one gets a 3 px text-colour ring 6 px out. */
+/**
+ * 0.9.2 theme dots (34 px, 10 apart, so six fit beside the text): each is the theme's night panel with
+ * its ring colour in the middle; the chosen one gets a 3 px text-colour ring 5 px out.
+ */
 @Composable
-private fun Swatches(selected: Int) {
+private fun ThemeDots(selected: CozyThemeId) {
     val ring = 3.px
-    val gap = 6.px
+    val gap = 5.px
     val ringColor = CozyColors.Text
-    Row(horizontalArrangement = Arrangement.spacedBy(14.px)) {
-        CozyColors.AccentOptions.forEachIndexed { i, color ->
+    Row(horizontalArrangement = Arrangement.spacedBy(10.px)) {
+        CozyThemeId.entries.forEach { theme ->
+            val night = CozyPalettes.night(theme)
             Box(
                 Modifier
-                    .size(48.px)
+                    .size(34.px)
                     .drawBehind {
-                        if (i == selected) {
+                        if (theme == selected) {
                             val w = ring.toPx()
                             drawCircle(ringColor, radius = size.minDimension / 2 + gap.toPx() + w / 2, style = Stroke(w))
                         }
                     }
-                    .background(color, CircleShape),
+                    .background(night.panel, CircleShape)
+                    .padding(9.px)
+                    .background(night.accent(0), CircleShape),
             )
         }
     }

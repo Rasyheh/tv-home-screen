@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.IntSize
 import com.rabuaysheh.tvcozyui.photos.ScreenPhoto
 import com.rabuaysheh.tvcozyui.ui.components.GlassBackdrop
 import com.rabuaysheh.tvcozyui.ui.components.GlassPhoto
+import com.rabuaysheh.tvcozyui.ui.theme.LocalPalette
 import kotlin.math.roundToInt
 
 /** One photo's blurred 240×135 copy, ready to draw (the background and the glass cards share it). */
@@ -63,13 +64,15 @@ fun rememberPhotoLayers(photo: ScreenPhoto?): PhotoLayers {
 
 /**
  * 0.9.0 home background (mock Option B): a blurred, darker copy of the current photo over the whole
- * screen (the pre-blurred 240×135 copy stretched to fill, under a 45% dark scrim), crossfading with the
+ * screen (the pre-blurred 240×135 copy stretched to fill, under the theme's photo shade; Earthy brown =
+ * the mock's rgba(20,14,10,.45)), crossfading with the
  * slideshow; the glowing look backdrop when there's no photo. No live blur, no shadows.
  */
 @Composable
 fun PhotoBackground(layers: PhotoLayers) {
     val current = layers.current
     val previous = layers.previous
+    val shade = LocalPalette.current.photoShade
     Box(Modifier.fillMaxSize()) {
         // The glows only where they can be seen: no photo, or a first photo fading in over them.
         if (current == null || (layers.fading && previous == null)) GlassBackdrop()
@@ -85,7 +88,7 @@ fun PhotoBackground(layers: PhotoLayers) {
                     current != null -> f
                     else -> 1f - f
                 }
-                drawRect(SCRIM, alpha = SCRIM_ALPHA * cover)
+                drawRect(shade.copy(alpha = 1f), alpha = shade.alpha * cover)
             }
         }
     }
@@ -97,8 +100,5 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawPhoto(image: Im
     drawImage(image, IntOffset.Zero, IntSize(image.width, image.height), IntOffset.Zero, dst, alpha = alpha, filterQuality = FilterQuality.Low)
 }
 
-/** The mock's darkening over the blurred photo: rgba(20,14,10,.45). */
-private val SCRIM = Color(0xFF140E0A)
-private const val SCRIM_ALPHA = 0.45f
 
 private const val CROSSFADE_MS = 1000

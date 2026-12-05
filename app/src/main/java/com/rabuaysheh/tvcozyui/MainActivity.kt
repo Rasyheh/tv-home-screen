@@ -79,7 +79,7 @@ class MainActivity : ComponentActivity() {
         logHijriCheck()
         val store = SettingsStore(this)
         setContent {
-            // Wait for the saved settings (a few ms) so the accent doesn't flash amber first.
+            // Wait for the saved settings (a few ms) so the theme doesn't flash Earthy brown first.
             val settings by store.settings.collectAsState(initial = null)
             val current = settings
             val lookNow = rememberLookNow()
@@ -87,7 +87,7 @@ class MainActivity : ComponentActivity() {
                 Box(Modifier.fillMaxSize().background(CozyPalettes.Night.background))
             } else {
                 // v2: Glass Day from sunrise, Glass Night from Maghrib (or as set in Settings).
-                CozyTheme(look = lookAt(lookNow, current.look), accentIndex = current.accent) {
+                CozyTheme(look = lookAt(lookNow, current.look), theme = current.theme) {
                     KeepAwake(current.photoModeAfter, current.photoModeFor, idle)
                     HomeScreen(settings = current, store = store, homePresses = homePresses.intValue, idle = idle)
                 }

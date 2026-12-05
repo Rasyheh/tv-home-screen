@@ -73,10 +73,10 @@ class AlertService : Service() {
             val card = AlertOverlay(this@AlertService, top = CARD_TOP - CARD_MARGIN, end = CARD_END - CARD_MARGIN, onBack = ::finish)
             overlay = card
             card.show {
-                // v2: the card always uses the dark glass colours (it sits over video, day or night),
-                // with the gold prayer accent from the themes mock.
-                CozyTheme(look = Look.NIGHT, accentIndex = settings.accent, animate = false, fixed = CozyPalettes.AlertCard) {
-                    CompositionLocalProvider(LocalAccent provides CozyPalettes.AlertCard.top) {
+                // 0.9.2: the card follows the theme's night look (it sits over video, day or night),
+                // with the theme's prayer colour as its accent.
+                CozyTheme(look = Look.NIGHT, theme = settings.theme, animate = false) {
+                    CompositionLocalProvider(LocalAccent provides CozyPalettes.night(settings.theme).top) {
                     PrayerCard(
                         state = state,
                         onPlay = ::play,

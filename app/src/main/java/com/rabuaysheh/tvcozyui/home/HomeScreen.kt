@@ -73,6 +73,7 @@ import com.rabuaysheh.tvcozyui.ui.components.PanelPlacement
 import com.rabuaysheh.tvcozyui.ui.components.firstFocus
 import com.rabuaysheh.tvcozyui.ui.components.rememberToastState
 import com.rabuaysheh.tvcozyui.ui.theme.CozyColors
+import com.rabuaysheh.tvcozyui.ui.theme.CozyThemeId
 import com.rabuaysheh.tvcozyui.ui.theme.CozyIcons
 import com.rabuaysheh.tvcozyui.ui.theme.SafeArea
 import com.rabuaysheh.tvcozyui.ui.theme.px
@@ -424,7 +425,6 @@ fun HomeScreen(settings: CozySettings, store: SettingsStore, homePresses: Int = 
             },
         )
 
-        val accentNames = CozyColors.AccentNames
         SettingsSheet(
             visible = settingsOpen,
             settings = settings,
@@ -441,9 +441,9 @@ fun HomeScreen(settings: CozySettings, store: SettingsStore, homePresses: Int = 
                     runCatching { settingsRequester.requestFocus() }
                     scope.launch { runDayPreview(calculator, today) { toast.show(it) } }
                 }
-                override fun accent(index: Int) {
-                    scope.launch { store.setAccent(index) }
-                    toast.show("${accentNames.getOrElse(index) { accentNames[0] }} accent")
+                override fun theme(theme: CozyThemeId) {
+                    scope.launch { store.setTheme(theme) }
+                    toast.show("${theme.english} theme")
                 }
                 override fun alert(prayer: Prayer, on: Boolean) {
                     scope.launch {

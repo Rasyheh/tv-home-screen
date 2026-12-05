@@ -10,15 +10,17 @@ import com.rabuaysheh.tvcozyui.prayer.LookSetting
 import com.rabuaysheh.tvcozyui.prayer.Prayer
 import com.rabuaysheh.tvcozyui.photos.PhotoMode
 import com.rabuaysheh.tvcozyui.photos.Slideshow
+import com.rabuaysheh.tvcozyui.ui.theme.CozyThemeId
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 private val Context.settingsStore by preferencesDataStore(name = "settings")
 
-/** What the Settings panel controls. Defaults: amber, every prayer alert on, every Adhan plays by itself. */
+/** What the Settings panel controls. Defaults: Earthy brown, every prayer alert on, every Adhan plays by itself. */
 data class CozySettings(
-    val accent: Int = 0,
+    /** 0.9.2: the app theme; replaces the old accent colour (whose stored key is no longer read). */
+    val theme: CozyThemeId = CozyThemeId.EARTHY,
     val alerts: Set<Prayer> = Prayer.entries.toSet(),
     /** 0.8.0: prayers whose Adhan starts by itself with the card (replaces the old "Show Play Adhan" switch). */
     val autoAdhan: Set<Prayer> = Prayer.entries.toSet(),
@@ -42,7 +44,7 @@ class SettingsStore(context: Context) {
 
     val settings: Flow<CozySettings> = store.data.map { prefs ->
         CozySettings(
-            accent = prefs[ACCENT] ?: 0,
+            theme = CozyThemeId.fromName(prefs[THEME]),
             alerts = prefs[ALERTS]?.let(::decodePrayers) ?: Prayer.entries.toSet(),
             autoAdhan = prefs[AUTO_ADHAN]?.let(::decodePrayers) ?: Prayer.entries.toSet(),
             look = prefs[LOOK]?.let { name -> LookSetting.entries.firstOrNull { it.name == name } } ?: LookSetting.AUTO,
@@ -68,7 +70,7 @@ class SettingsStore(context: Context) {
 
     suspend fun current(): CozySettings = settings.first()
 
-    suspend fun setAccent(index: Int) = store.edit { it[ACCENT] = index }
+    suspend fun setTheme(theme: CozyThemeId) = store.edit { it[THEME] = theme.name }
 
     suspend fun setAlert(prayer: Prayer, on: Boolean) = store.edit { prefs ->
         val now = prefs[ALERTS]?.let(::decodePrayers) ?: Prayer.entries.toSet()
@@ -81,7 +83,8 @@ class SettingsStore(context: Context) {
     }
 
     private companion object {
-        val ACCENT = intPreferencesKey("accent")
+        // The old "accent" key (0.9.1 and earlier) is no longer read; Theme replaced it.
+        val THEME = stringPreferencesKey("theme")
         val ALERTS = stringPreferencesKey("alerts")
         // The old "adhan_button" key (0.7.0 and earlier) is no longer read; the Play Adhan button
         // now shows whenever an Adhan file exists.
