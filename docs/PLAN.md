@@ -228,6 +228,30 @@ anything, the alert card shows over it, and memory drops back after leaving it.
 
 ---
 
+## 0.9.2 — test notes from 0.9.1, and themes — 2026-12-05
+
+Approved by Rasheed (2026-12-05 10:18 Riyadh, "go"). versionCode 15. Themes mock:
+https://claude.ai/artifact/6b3MMV1WU8YVejBr6o49eG. Rasheed builds, installs and opens the PR himself.
+
+1. **Photo mode never crops.** Any photo that isn't 16:9 (within 1%) shows whole, centred, as big as fits, over a
+   blurred, darker copy of itself (4:3 and square: fill at the sides; panorama: above and below). Test photos in
+   six shapes (red frame + yellow corners) were made for the TV check.
+2. **TV screen saver vs photo mode.** While Cozy Home is in front and photo mode is on, the window keeps the
+   screen on (no permission, no TV setting) through the wait plus **Photo mode for** 1 h (default, Rasheed) /
+   2 h / 4 h / Always; then it lets go, so the TV's own screen saver and sleep timer work again.
+3. **Themes.** Settings → **Theme** replaces Accent colour: Earthy brown (unchanged), Sky blue, Forest green,
+   Family pink, Petra rose, Amman olive (Rasheed picked both Jordan themes). Each has day and night colours and one
+   ring colour; the photo shade and no-photo glows follow it. Same layout and sizes, no shadows.
+4. **Prayer card follows the theme** (its night look, prayer colour as accent); 0.7's purple/gold card is gone.
+5. Test alert and Preview the day **stay until the final release** (Rasheed).
+6. Open: alert not shown over HDMI 2 (PS5) on 2026-12-05 although it was on 2026-11-28; waiting for
+   `logcat -d | grep CozyAlert` and `dumpsys window windows` from a prayer time with the PS5 on.
+
+✅ when (on the TV): the six test photos show all four corners; no TV screen saver during photo mode's first hour;
+each theme looks like the mock by day and night; the prayer card uses the theme.
+
+---
+
 ## Decided (2026-11-25)
 - Hi-fi design is the source of truth; lo-fi is history.
 - Package name: **`com.rabuaysheh.tvcozyui`**.
