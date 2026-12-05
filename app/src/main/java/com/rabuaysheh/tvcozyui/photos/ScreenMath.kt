@@ -1,10 +1,11 @@
 package com.rabuaysheh.tvcozyui.photos
 
 /**
- * 0.8.0 full-screen photo background (V2-HANDOFF §3, PhotoFit board). Pure, unit-tested.
- * - Landscape (and square) photos **cover** the screen; the extra height is cut ⅓ from the top and
- *   ⅔ from the bottom, so faces (usually in the upper part) stay in view. Extra width is cut evenly.
- * - Portrait photos are shown **whole**, centred, with a blurred, darker copy filling the sides.
+ * Full-screen photo maths (photo mode). Pure, unit-tested.
+ * - 0.9.2 (Rasheed's test): every photo is shown **whole**, never cropped. A photo that isn't the
+ *   screen's 16:9 shape (4:3, 3:2, square, panorama, portrait) sits centred, as big as fits, over a
+ *   blurred, darker copy of itself that fills the rest of the screen.
+ * - [cover] is still used, but only to make the small blurred copies (the fill and the home glass).
  */
 object ScreenMath {
     const val SCREEN_W = 1920
@@ -14,18 +15,39 @@ object ScreenMath {
     const val GLASS_W = 240
     const val GLASS_H = 135
 
-    /** The portrait side fill is blurred at 1/16 of the screen, then stretched back up. */
+    /** The fill around a photo that isn't 16:9 is blurred at 1/16 of the screen, then stretched back up. */
     const val FILL_W = 120
     const val FILL_H = 68
 
-    /** How much of the blurred side fill's brightness is kept (it sits behind the real photo). */
+    /** How much of the blurred fill's brightness is kept (it sits behind the real photo). */
     const val FILL_BRIGHTNESS = 0.55f
 
     /** A crop rectangle inside the upright photo, in its pixels. */
     data class Crop(val left: Int, val top: Int, val width: Int, val height: Int)
 
-    /** Portrait photos (taller than wide) get the blur fill; everything else covers the screen. */
-    fun isPortrait(w: Int, h: Int): Boolean = h > w
+    /** Shapes within 1% of the screen's count as 16:9: shown edge to edge, no fill needed. */
+    private const val SAME_SHAPE_TOLERANCE = 0.01
+
+    /** A place on the screen, in screen px. */
+    data class Slot(val left: Int, val top: Int, val width: Int, val height: Int)
+
+    /** True when the photo isn't (close to) the screen's shape, so the blurred fill shows around it. */
+    fun needsFill(w: Int, h: Int, screenW: Int = SCREEN_W, screenH: Int = SCREEN_H): Boolean {
+        require(w > 0 && h > 0)
+        val photo = w.toDouble() / h
+        val screen = screenW.toDouble() / screenH
+        return kotlin.math.abs(photo / screen - 1.0) > SAME_SHAPE_TOLERANCE
+    }
+
+    /**
+     * Where the whole photo sits: as big as fits, centred both ways. A 16:9 photo fills the screen;
+     * 4:3 gets fill at the sides; a panorama gets fill above and below.
+     */
+    fun fitSlot(w: Int, h: Int, screenW: Int = SCREEN_W, screenH: Int = SCREEN_H): Slot {
+        if (!needsFill(w, h, screenW, screenH)) return Slot(0, 0, screenW, screenH)
+        val (fw, fh) = FrameMath.fit(w, h, screenW, screenH)
+        return Slot((screenW - fw) / 2, (screenH - fh) / 2, fw, fh)
+    }
 
     /**
      * The part of a [w]×[h] upright photo that covers a [screenW]×[screenH] screen: the screen's
@@ -44,26 +66,14 @@ object ScreenMath {
         }
     }
 
-    /** Where a portrait photo sits: whole, full height, centred. Returns (left, width). */
-    fun portraitSlot(w: Int, h: Int, screenW: Int = SCREEN_W, screenH: Int = SCREEN_H): Pair<Int, Int> {
-        val (fw, _) = FrameMath.fit(w, h, screenW, screenH)
-        return (screenW - fw) / 2 to fw
-    }
-
     /**
      * Power-of-two sample size for decoding: the biggest that still leaves the part we show at least
      * as big as it will be drawn (so nothing is upscaled from a smaller decode than needed).
      */
-    fun sampleSize(w: Int, h: Int, screenW: Int = SCREEN_W, screenH: Int = SCREEN_H): Int =
-        if (isPortrait(w, h)) {
-            val (fw, fh) = FrameMath.fit(w, h, screenW, screenH)
-            FrameMath.sampleSize(w, h, fw, fh)
-        } else {
-            val c = cover(w, h, screenW, screenH)
-            var s = 1
-            while (c.width / (s * 2) >= screenW && c.height / (s * 2) >= screenH) s *= 2
-            s
-        }
+    fun sampleSize(w: Int, h: Int, screenW: Int = SCREEN_W, screenH: Int = SCREEN_H): Int {
+        val slot = fitSlot(w, h, screenW, screenH)
+        return FrameMath.sampleSize(w, h, slot.width, slot.height)
+    }
 }
 
 /**

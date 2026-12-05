@@ -75,9 +75,9 @@ object PhotoDecoder {
     }.onFailure { Log.w(TAG, "Couldn't decode ${file.name}", it) }.getOrNull()
 
     /**
-     * 0.9.1 photo mode (PhotoFit board): the photo at full screen size, 1920×1080 full colour (~8 MB).
-     * Landscape covers the screen (cut ⅓ top, ⅔ bottom); portrait sits whole in the centre over a
-     * blurred, darker copy. Decoded only while photo mode shows; the caller drops it on the way out.
+     * Photo mode: the photo at full screen size, 1920×1080 full colour (~8 MB). 0.9.2: always whole,
+     * never cropped; any photo that isn't 16:9 sits centred over a blurred, darker copy of itself.
+     * Decoded only while photo mode shows; the caller drops it on the way out.
      */
     fun decodeScreen(file: File, screenW: Int = ScreenMath.SCREEN_W, screenH: Int = ScreenMath.SCREEN_H): Bitmap? = runCatching {
         val exif = runCatching { ExifInterface(file.path) }.getOrNull()
@@ -103,18 +103,16 @@ object PhotoDecoder {
         val canvas = Canvas(out)
         val paint = Paint(Paint.FILTER_BITMAP_FLAG)
         val c = ScreenMath.cover(src.width, src.height, screenW, screenH)
-        if (ScreenMath.isPortrait(src.width, src.height)) {
-            // Side fill: the same photo covering the screen, shrunk to 120×68, blurred and darkened, stretched back.
+        val slot = ScreenMath.fitSlot(src.width, src.height, screenW, screenH)
+        if (ScreenMath.needsFill(src.width, src.height, screenW, screenH)) {
+            // Fill: the same photo covering the screen, shrunk to 120×68, blurred and darkened, stretched back.
             val fill = Bitmap.createBitmap(ScreenMath.FILL_W, ScreenMath.FILL_H, Bitmap.Config.ARGB_8888)
             Canvas(fill).drawBitmap(src, Rect(c.left, c.top, c.left + c.width, c.top + c.height), Rect(0, 0, fill.width, fill.height), paint)
             blurInPlace(fill, radius = 4, darken = ScreenMath.FILL_BRIGHTNESS)
             canvas.drawBitmap(fill, null, Rect(0, 0, screenW, screenH), paint)
             fill.recycle()
-            val (left, width) = ScreenMath.portraitSlot(src.width, src.height, screenW, screenH)
-            canvas.drawBitmap(src, null, Rect(left, 0, left + width, screenH), paint)
-        } else {
-            canvas.drawBitmap(src, Rect(c.left, c.top, c.left + c.width, c.top + c.height), Rect(0, 0, screenW, screenH), paint)
         }
+        canvas.drawBitmap(src, null, Rect(slot.left, slot.top, slot.left + slot.width, slot.top + slot.height), paint)
         src.recycle()
         out
     }.onFailure { Log.w(TAG, "Couldn't decode ${file.name} for photo mode", it) }.getOrNull()

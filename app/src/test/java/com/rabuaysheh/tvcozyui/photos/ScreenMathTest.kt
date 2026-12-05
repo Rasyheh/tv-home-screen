@@ -25,24 +25,56 @@ class ScreenMathTest {
         assertEquals((4000 - 1777) / 2, c.left)
     }
 
-    @Test fun squareCoversLikeLandscape() {
-        assertFalse(ScreenMath.isPortrait(3000, 3000))
-        assertEquals(ScreenMath.Crop(0, 437, 3000, 1687), ScreenMath.cover(3000, 3000))
+    // 0.9.2: photo mode never crops. Rasheed's test photos (4:3, 3:2, 16:9, 21:9, 1:1, 3:4).
+
+    @Test fun sixteenByNineFillsTheScreenWithNoFill() {
+        assertFalse(ScreenMath.needsFill(3840, 2160))
+        assertFalse(ScreenMath.needsFill(1920, 1080))
+        assertEquals(ScreenMath.Slot(0, 0, 1920, 1080), ScreenMath.fitSlot(3840, 2160))
+    }
+
+    @Test fun almostSixteenByNineCountsAsSixteenByNine() {
+        // 1920×1088 (some phones' video stills) is 0.7% off: no thin blurred bars.
+        assertFalse(ScreenMath.needsFill(1920, 1088))
+    }
+
+    @Test fun fourByThreeIsWholeWithFillAtTheSides() {
+        assertTrue(ScreenMath.needsFill(4000, 3000))
+        // 1080 high → 1440 wide, centred: (1920 − 1440) / 2 = 240.
+        assertEquals(ScreenMath.Slot(240, 0, 1440, 1080), ScreenMath.fitSlot(4000, 3000))
+    }
+
+    @Test fun threeByTwoIsWhole() {
+        assertTrue(ScreenMath.needsFill(1800, 1200))
+        assertEquals(ScreenMath.Slot(150, 0, 1620, 1080), ScreenMath.fitSlot(1800, 1200))
+    }
+
+    @Test fun squareIsWhole() {
+        assertTrue(ScreenMath.needsFill(3000, 3000))
+        assertEquals(ScreenMath.Slot(420, 0, 1080, 1080), ScreenMath.fitSlot(3000, 3000))
+    }
+
+    @Test fun panoramaIsWholeWithFillAboveAndBelow() {
+        assertTrue(ScreenMath.needsFill(4000, 1000))
+        // Full width, 480 high, centred: (1080 − 480) / 2 = 300.
+        assertEquals(ScreenMath.Slot(0, 300, 1920, 480), ScreenMath.fitSlot(4000, 1000))
     }
 
     @Test fun portraitSitsWholeInTheMiddle() {
-        assertTrue(ScreenMath.isPortrait(3000, 4000))
+        assertTrue(ScreenMath.needsFill(3000, 4000))
         // 3:4 at 1080 high = 810 wide, centred: (1920 − 810) / 2 = 555.
-        assertEquals(555 to 810, ScreenMath.portraitSlot(3000, 4000))
+        assertEquals(ScreenMath.Slot(555, 0, 810, 1080), ScreenMath.fitSlot(3000, 4000))
         // 9:16 phone photo: 607 wide.
-        assertEquals(656 to 607, ScreenMath.portraitSlot(1080, 1920))
+        assertEquals(ScreenMath.Slot(656, 0, 607, 1080), ScreenMath.fitSlot(1080, 1920))
     }
 
     @Test fun sampleSizeKeepsAtLeastScreenSize() {
-        // 12 MP landscape: crop 4000×2250 → /2 = 2000×1125 ≥ 1920×1080, /4 would be too small.
+        // 12 MP 4:3: shown 1440×1080 → /2 = 2000×1500 still ≥, /4 = 1000×750 too small.
         assertEquals(2, ScreenMath.sampleSize(4000, 3000))
         // 12 MP portrait: shown 810×1080 → /2 = 1500×2000 still ≥, /4 = 750×1000 too small.
         assertEquals(2, ScreenMath.sampleSize(3000, 4000))
+        // 16:9 4K: /2 = 1920×1080 exactly.
+        assertEquals(2, ScreenMath.sampleSize(3840, 2160))
         // Already small: no sampling.
         assertEquals(1, ScreenMath.sampleSize(1600, 1200))
     }

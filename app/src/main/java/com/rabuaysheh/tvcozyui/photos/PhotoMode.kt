@@ -37,4 +37,36 @@ object PhotoMode {
         val wait = idleMillis(minutes) ?: return false
         return hasPhoto && homeIdle && idleMs >= wait
     }
+
+    /** 0.9.2 "Photo mode for" choices in minutes, Settings order; 0 = Always (the TV never sleeps on Home). */
+    val FOR_CHOICES = listOf(60, 120, 240, 0)
+
+    /** Rasheed, 2026-12-05: 1 hour, then the TV's own screen saver and sleep may take over. */
+    const val DEFAULT_FOR = 60
+
+    fun sanitizeFor(minutes: Int?): Int = minutes?.takeIf { it in FOR_CHOICES } ?: DEFAULT_FOR
+
+    fun stepFor(current: Int, d: Int): Int {
+        val i = FOR_CHOICES.indexOf(sanitizeFor(current))
+        return FOR_CHOICES[Math.floorMod(i + d, FOR_CHOICES.size)]
+    }
+
+    /** "1 h" or "Always". */
+    fun labelFor(minutes: Int): String = if (minutes == 0) "Always" else "${minutes / 60} h"
+
+    /** "1 h / 2 h / 4 h / Always". */
+    val FOR_CHOICES_TEXT: String = FOR_CHOICES.joinToString(" / ") { labelFor(it) }
+
+    /**
+     * 0.9.2: should Cozy Home keep the screen awake now? The TV's own screen saver otherwise starts
+     * before photo mode. Only when photo mode is on: awake from the last key press through the wait
+     * ([afterMinutes]) and then [forMinutes] of photo mode; after that we let go, so the TV's screen
+     * saver and sleep timer work as usual. [forMinutes] 0 = Always.
+     */
+    fun keepAwake(afterMinutes: Int, forMinutes: Int, idleMs: Long): Boolean {
+        val wait = idleMillis(afterMinutes) ?: return false
+        val runFor = sanitizeFor(forMinutes)
+        if (runFor == 0) return true
+        return idleMs < wait + runFor * 60_000L
+    }
 }

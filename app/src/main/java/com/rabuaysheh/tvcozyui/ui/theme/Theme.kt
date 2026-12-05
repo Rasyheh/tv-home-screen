@@ -19,8 +19,11 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.darkColorScheme
 import com.rabuaysheh.tvcozyui.prayer.Look
 
-/** Current focus-ring accent: the chosen slot (Settings) in the current look's set. */
+/** Current focus-ring accent: the theme's ring colour in the current look. */
 val LocalAccent = compositionLocalOf { CozyPalettes.Night.accents[0] }
+
+/** 0.9.2: the chosen theme, for things drawn once per theme (the glowing backdrop). */
+val LocalThemeId = compositionLocalOf { CozyThemeId.EARTHY }
 
 /** 0 = night, 1 = day, in between during the switch (the backdrop crossfades with it). */
 val LocalLookProgress = compositionLocalOf { 0f }
@@ -30,15 +33,13 @@ const val LOOK_SWITCH_MS = 900
 
 /**
  * [look] picks Glass Day or Glass Night; a change crossfades every colour over [LOOK_SWITCH_MS].
- * [accentIndex] is the Settings slot (0–3); its colour depends on the look.
+ * [theme] is the Settings theme (0.9.2); it brings its own day and night colours and ring.
  */
 @Composable
 fun CozyTheme(
     look: Look = Look.NIGHT,
-    accentIndex: Int = 0,
+    theme: CozyThemeId = CozyThemeId.EARTHY,
     animate: Boolean = true,
-    /** A fixed colour set instead of the look's (the alert card keeps 0.7's colours). */
-    fixed: CozyPalette? = null,
     content: @Composable () -> Unit,
 ) {
     val scale = LocalConfiguration.current.screenWidthDp / DESIGN_WIDTH_PX
@@ -47,13 +48,14 @@ fun CozyTheme(
         animationSpec = if (animate) tween(LOOK_SWITCH_MS, easing = CozyEasing) else tween(0),
         label = "look",
     )
-    val palette = fixed ?: remember(t) { CozyPalettes.between(t) }
-    val accent: Color = palette.accent(accentIndex)
+    val palette = remember(t, theme) { CozyPalettes.between(t, theme) }
+    val accent: Color = palette.accent(0)
     CompositionLocalProvider(
         LocalDesignScale provides scale,
         LocalPalette provides palette,
         LocalLookProgress provides t,
         LocalAccent provides accent,
+        LocalThemeId provides theme,
         // Overall layout is LTR (English UI); Arabic pieces set RTL in their own composables.
         LocalLayoutDirection provides LayoutDirection.Ltr,
     ) {

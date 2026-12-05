@@ -49,6 +49,7 @@ import com.rabuaysheh.tvcozyui.ui.theme.CozyPalettes
 import com.rabuaysheh.tvcozyui.ui.theme.LocalLookProgress
 import com.rabuaysheh.tvcozyui.ui.theme.LocalDesignScale
 import com.rabuaysheh.tvcozyui.ui.theme.LocalPalette
+import com.rabuaysheh.tvcozyui.ui.theme.LocalThemeId
 import com.rabuaysheh.tvcozyui.ui.theme.px
 
 /**
@@ -59,8 +60,9 @@ import com.rabuaysheh.tvcozyui.ui.theme.px
  */
 @Composable
 fun GlassBackdrop(modifier: Modifier = Modifier) {
-    val night = remember { backdropBitmap(CozyPalettes.Night) }
-    val day = remember { backdropBitmap(CozyPalettes.Day) }
+    val theme = LocalThemeId.current
+    val night = remember(theme) { backdropBitmap(CozyPalettes.night(theme)) }
+    val day = remember(theme) { backdropBitmap(CozyPalettes.day(theme)) }
     val t = LocalLookProgress.current
     Canvas(modifier.fillMaxSize()) {
         val dst = IntSize(size.width.toInt() + 1, size.height.toInt() + 1)

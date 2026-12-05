@@ -86,6 +86,10 @@ private fun PhotoCard(slideshow: PhotoSlideshowState, showDate: Boolean, modifie
         FrameContent.Empty(placeholderSubtitle(slideshow.source, slideshow.unreadable, slideshow.everyMinutes))
     }
     val (pages, page) = if (photo != null) slideshow.dots else (0 to 0)
+    // 0.9.2: a bar under the caption drains until the next photo; only when there's a next photo.
+    val every = slideshow.everyMinutes
+    val secondsLeft = rememberPhotoSecondsLeft(every)
+    val countdown = slideshow.count > 1
     Box(modifier.glass(shape)) {
         Crossfade(targetState = content, animationSpec = tween(CROSSFADE_MS), label = "photo") { c ->
             Box(Modifier.fillMaxSize()) {
@@ -106,6 +110,11 @@ private fun PhotoCard(slideshow: PhotoSlideshowState, showDate: Boolean, modifie
                             left = FrameMath.captionLeft(w).px,
                             title = PhotoCaption.title(c.photo.name),
                             subtitle = if (showDate) PhotoCaption.date(c.photo.taken) else null,
+                            bar = if (countdown) {
+                                { PhotoCountdownBar(secondsLeft, every, Modifier.fillMaxWidth().padding(top = BAR_GAP.px)) }
+                            } else {
+                                null
+                            },
                         )
                     }
                     is FrameContent.Empty -> {
@@ -164,7 +173,7 @@ private fun EmptySlot() {
 
 /** FAMILY MOMENTS · the title from the file name · the date (mock Option B sizes). */
 @Composable
-private fun BoxScope.Caption(left: Dp, title: String?, subtitle: String?) {
+private fun BoxScope.Caption(left: Dp, title: String?, subtitle: String?, bar: (@Composable () -> Unit)? = null) {
     val width = (FrameMath.PHOTO_CARD_W - FrameMath.CAPTION_RIGHT).px - left
     Column(
         modifier = Modifier
@@ -219,10 +228,13 @@ private fun BoxScope.Caption(left: Dp, title: String?, subtitle: String?) {
                 overflow = TextOverflow.Ellipsis,
             )
         }
+        bar?.invoke()
     }
 }
 
 private const val CROSSFADE_MS = 1000
+/** Space above the countdown bar, on top of the caption's 6 px line gap (hi-fi px). */
+private const val BAR_GAP = 8
 private const val PLACEHOLDER_TITLE = "Your family photos go here"
 
 /** The hint under the title: what to do to get photos on screen. */

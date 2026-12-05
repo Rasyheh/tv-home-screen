@@ -11,7 +11,8 @@ import com.rabuaysheh.tvcozyui.prayer.Look
 /**
  * 0.8.1 colour set: Glass Night (v2 hi-fi dark glass) and Glass Day ("Light smoke"), both over the
  * full-screen family photo. Glass = see-through tint over a small pre-blurred copy of the photo (no live
- * blur on Android 11). Without a photo the glowing backdrop shows instead. The alert card keeps 0.7's colours.
+ * blur on Android 11). Without a photo the glowing backdrop shows instead. 0.9.2: these two are the
+ * Earthy brown theme; the other themes are made from them (see [CozyPalettes.themed]).
  */
 @Immutable
 data class CozyPalette(
@@ -48,6 +49,8 @@ data class CozyPalette(
     val tintAlpha: Float,
     val accents: List<Color>,
     val accentNames: List<String>,
+    /** 0.9.2: the darkening over the blurred photo background (colour and strength), tinted per theme. */
+    val photoShade: Color = Color(0xFF140E0A).copy(alpha = 0.45f),
 ) {
     fun tintFor(appName: String): Color = tints[appName.sumOf { it.code } % tints.size].copy(alpha = tintAlpha)
     fun accent(index: Int): Color = accents.getOrElse(index) { accents[0] }
@@ -62,9 +65,9 @@ object CozyPalettes {
         Color(0xFF7A3B2E), Color(0xFF5A2E33), Color(0xFF2F4F5A), Color(0xFF3E4A6B),
         Color(0xFF4A5D3A), Color(0xFF6B4E2E), Color(0xFF5A3D57),
     )
-    /** The handoff's accents, the same day and night (Settings slot 0–3). */
-    private val handoffAccents = listOf(Color(0xFFF2B66D), Color(0xFFE8957A), Color(0xFF9CC5A1), Color(0xFFA8C4E0))
-    private val handoffAccentNames = listOf("Amber", "Coral", "Sage", "Sky")
+    /** 0.9.2: each theme has one ring colour; Earthy brown keeps the handoff's amber. */
+    private val handoffAccents = listOf(Color(0xFFF2B66D))
+    private val handoffAccentNames = listOf("Amber")
 
     /** 0.8.1 night: the v2 hi-fi's dark glass over the photo (DayLooks option A). */
     val Night = CozyPalette(
@@ -140,55 +143,109 @@ object CozyPalettes {
         accentNames = handoffAccentNames,
     )
 
-    /**
-     * The prayer alert card's colours: 0.7's Glass Night, kept as it was ("same v1 card"), so the card
-     * over YouTube or an HDMI input looks the same as before 0.8.1.
-     */
-    val AlertCard = CozyPalette(
-        look = Look.NIGHT,
-        background = Color(0xFF1A1433),
-        glows = listOf(
-            Glow(Color(0xFF6A3FD1), 0.12f, 0.18f, 0.55f, 0.60f),
-            Glow(Color(0xFFD9467A), 0.88f, 0.12f, 0.45f, 0.55f),
-            Glow(Color(0xFFE8913A), 0.72f, 0.95f, 0.55f, 0.55f),
-            Glow(Color(0xFF1F8FA8), 0.08f, 0.98f, 0.50f, 0.50f),
-        ),
-        surface = Color.White.copy(alpha = 0.13f),
-        surface2 = Color.White.copy(alpha = 0.20f),
-        panel = Color(0xFF1E1640),
-        photoBg = Color(0xFF231A48),
-        line = Color.White.copy(alpha = 0.30f),
-        text = Color.White,
-        textMuted = Color(0xFFE2DAF7),
-        textFaint = Color(0xFFB9AED6),
-        accentInk = Color(0xFF1A1433),
-        danger = Color(0xFFFF9CA8),
-        ok = Color(0xFF7CF2DD),
-        scrim = Color(0x8C0A051E),
-        top = Color(0xFFFFD27A),
-        tileText = Color.White,
-        monoBg = Color.White.copy(alpha = 0.18f),
-        strip = Color.White.copy(alpha = 0.10f),
-        glassEdge = Color.White.copy(alpha = 0.26f),
-        glassEdgeTop = Color.White.copy(alpha = 0.45f),
-        shadow = Color(0xFF0A051E).copy(alpha = 0.38f),
-        tints = listOf(
-            Color(0xFFFF6B8B), Color(0xFF7C5CFF), Color(0xFF2EC4B6), Color(0xFFFF9F43),
-            Color(0xFF3A86FF), Color(0xFFC04BD6), Color(0xFF22B07D),
-        ),
-        tintAlpha = 0.55f,
-        accents = listOf(Color.White, Color(0xFFFFD27A), Color(0xFF7CF2DD), Color(0xFFFF9CC0)),
-        accentNames = listOf("White", "Gold", "Aqua", "Rose"),
+    /** 0.9.2 themes (mock https://claude.ai/artifact/6b3MMV1WU8YVejBr6o49eG): each has a day and a night look. */
+    private val Themes: Map<CozyThemeId, Pair<CozyPalette, CozyPalette>> = mapOf(
+        CozyThemeId.EARTHY to (Day to Night),
+        CozyThemeId.SKY to (
+            themed(Day, 0xFF4F6B85, listOf(0xFF7FA8CC, 0xFF9DB8CF, 0xFFC9B27A, 0xFF5E7FA0), Color(0xFF284868).copy(alpha = 0.30f),
+                panel = 0xFF2C4A66, text = 0xFFF4F9FF, muted = 0xFFD9E8F6, faint = 0xFFC4D6E8, ring = 0xFF9FD3FF, top = 0xFFFFE08A,
+                edge = Color(0xFFEBF5FF).copy(alpha = 0.30f), shade = Color(0xFF16283E).copy(alpha = 0.40f), name = "Sky") to
+                themed(Night, 0xFF101C2B, listOf(0xFF1F3A5C, 0xFF14233A, 0xFF3D5F86, 0xFF22486A), Color(0xFF101E32).copy(alpha = 0.46f),
+                    panel = 0xFF152538, text = 0xFFEEF5FC, muted = 0xFFC9DCEE, faint = 0xFFAFC4DA, ring = 0xFF8EC5F0, top = 0xFFFFD98A,
+                    edge = Color(0xFFDCEBFA).copy(alpha = 0.18f), shade = Color(0xFF0A1424).copy(alpha = 0.50f), name = "Sky")
+            ),
+        CozyThemeId.FOREST to (
+            themed(Day, 0xFF4C5E4E, listOf(0xFF7E9F6E, 0xFF9AB08A, 0xFFB59A5E, 0xFF5C7A4A), Color(0xFF2E4634).copy(alpha = 0.30f),
+                panel = 0xFF34503C, text = 0xFFF6FBF2, muted = 0xFFDCE9D4, faint = 0xFFC6D8BC, ring = 0xFFB5DA96, top = 0xFFF0CF7A,
+                edge = Color(0xFFF0F8EB).copy(alpha = 0.28f), shade = Color(0xFF18261C).copy(alpha = 0.40f), name = "Moss") to
+                themed(Night, 0xFF121C16, listOf(0xFF24402C, 0xFF16261C, 0xFF4E6A3A, 0xFF2C4A30), Color(0xFF14221A).copy(alpha = 0.46f),
+                    panel = 0xFF1C2B22, text = 0xFFEEF4EA, muted = 0xFFCFDEC6, faint = 0xFFB4C8AA, ring = 0xFFA9D18E, top = 0xFFE8C872,
+                    edge = Color(0xFFE6F2E1).copy(alpha = 0.16f), shade = Color(0xFF0A140E).copy(alpha = 0.50f), name = "Moss")
+            ),
+        CozyThemeId.PINK to (
+            themed(Day, 0xFF6E5260, listOf(0xFFC48AA0, 0xFFB89AAE, 0xFFD0A07E, 0xFF8E5E72), Color(0xFF6E3C50).copy(alpha = 0.28f),
+                panel = 0xFF6A3E52, text = 0xFFFFF6F8, muted = 0xFFF6DDE5, faint = 0xFFE6C6D2, ring = 0xFFF7B3C8, top = 0xFFFFCBA8,
+                edge = Color(0xFFFFF0F5).copy(alpha = 0.30f), shade = Color(0xFF3C202C).copy(alpha = 0.38f), name = "Blush") to
+                themed(Night, 0xFF221218, listOf(0xFF4A2234, 0xFF2A1624, 0xFF6E3A4A, 0xFF4A2A3A), Color(0xFF301824).copy(alpha = 0.46f),
+                    panel = 0xFF3A2230, text = 0xFFFFF0F4, muted = 0xFFEED3DC, faint = 0xFFD8B8C4, ring = 0xFFF4A6BE, top = 0xFFFFC7A8,
+                    edge = Color(0xFFFFE6EE).copy(alpha = 0.16f), shade = Color(0xFF1E0E16).copy(alpha = 0.50f), name = "Blush")
+            ),
+        CozyThemeId.PETRA to (
+            themed(Day, 0xFF7A5048, listOf(0xFFC98A74, 0xFFB88A80, 0xFFD6A878, 0xFF9A5A4E), Color(0xFF965246).copy(alpha = 0.28f),
+                panel = 0xFF7A4238, text = 0xFFFFF6F0, muted = 0xFFF4DCD2, faint = 0xFFE2C4B8, ring = 0xFF86D8CC, top = 0xFFF6D9A0,
+                edge = Color(0xFFFFF0E8).copy(alpha = 0.30f), shade = Color(0xFF4E2824).copy(alpha = 0.38f), name = "Dead Sea") to
+                themed(Night, 0xFF1E0C12, listOf(0xFF4E1E2A, 0xFF2A121C, 0xFF6A3A34, 0xFF1E4A4A), Color(0xFF34161E).copy(alpha = 0.48f),
+                    panel = 0xFF3A1C24, text = 0xFFFCEFEA, muted = 0xFFE8CFC8, faint = 0xFFD2B4AC, ring = 0xFF7FD1C7, top = 0xFFF2D49A,
+                    edge = Color(0xFFFFE2DA).copy(alpha = 0.16f), shade = Color(0xFF1E0C12).copy(alpha = 0.52f), name = "Dead Sea")
+            ),
+        CozyThemeId.AMMAN to (
+            themed(Day, 0xFF5E6248, listOf(0xFFA8AE84, 0xFFC4C2A6, 0xFFCDBE8C, 0xFF6E7A4A), Color(0xFF5C643E).copy(alpha = 0.28f),
+                panel = 0xFF4E5636, text = 0xFFFCFBF4, muted = 0xFFE6E6D2, faint = 0xFFD0D0BA, ring = 0xFFE4DCC0, top = 0xFFB9D98A,
+                edge = Color(0xFFFAF8EC).copy(alpha = 0.32f), shade = Color(0xFF303422).copy(alpha = 0.38f), name = "Limestone") to
+                themed(Night, 0xFF0C0C0C, listOf(0xFF222222, 0xFF161616, 0xFF3A1A1A, 0xFF14301E), Color(0xFF121212).copy(alpha = 0.52f),
+                    panel = 0xFF161616, text = 0xFFF7F7F4, muted = 0xFFD6D6D0, faint = 0xFFBCBCB6, ring = 0xFFE2534F, top = 0xFF6CC28A,
+                    edge = Color(0xFFFFFFFF).copy(alpha = 0.16f), shade = Color(0xFF080808).copy(alpha = 0.55f), name = "Flag red")
+            ),
     )
 
-    fun of(look: Look): CozyPalette = if (look == Look.DAY) Day else Night
+    /**
+     * A theme's look from the Earthy one ([base], same look), with the colours the mock picked. The rest
+     * follows from them: lines and the hover surface from the text colour, ink and scrims from the panel.
+     */
+    private fun themed(
+        base: CozyPalette,
+        background: Long,
+        glows: List<Long>,
+        surface: Color,
+        panel: Long,
+        text: Long,
+        muted: Long,
+        faint: Long,
+        ring: Long,
+        top: Long,
+        edge: Color,
+        shade: Color,
+        name: String,
+    ): CozyPalette {
+        val day = base.look == Look.DAY
+        val txt = Color(text)
+        val pan = Color(panel)
+        return base.copy(
+            background = Color(background),
+            glows = base.glows.mapIndexed { i, g -> g.copy(color = Color(glows[i])) },
+            surface = surface,
+            surface2 = txt.copy(alpha = if (day) 0.16f else 0.14f),
+            panel = pan,
+            photoBg = lerp(pan, Color.Black, 0.25f),
+            line = txt.copy(alpha = if (day) 0.30f else 0.24f),
+            text = txt,
+            textMuted = Color(muted),
+            textFaint = Color(faint),
+            accentInk = lerp(pan, Color.Black, 0.45f),
+            scrim = lerp(pan, Color.Black, 0.5f).copy(alpha = if (day) 0.43f else 0.55f),
+            top = Color(top),
+            tileText = txt,
+            strip = txt.copy(alpha = if (day) 0.10f else 0.08f),
+            glassEdge = edge,
+            glassEdgeTop = edge.copy(alpha = (edge.alpha * 1.7f).coerceAtMost(0.5f)),
+            accents = listOf(Color(ring)),
+            accentNames = listOf(name),
+            photoShade = shade,
+        )
+    }
+
+    fun day(theme: CozyThemeId): CozyPalette = Themes.getValue(theme).first
+    fun night(theme: CozyThemeId): CozyPalette = Themes.getValue(theme).second
+
+    fun of(look: Look, theme: CozyThemeId = CozyThemeId.EARTHY): CozyPalette =
+        if (look == Look.DAY) day(theme) else night(theme)
 
     /** In-between colours for the ~1 s switch at Maghrib and sunrise ([t] 0 = night, 1 = day). */
-    fun between(t: Float): CozyPalette {
-        if (t <= 0f) return Night
-        if (t >= 1f) return Day
-        val n = Night
-        val d = Day
+    fun between(t: Float, theme: CozyThemeId = CozyThemeId.EARTHY): CozyPalette {
+        val n = night(theme)
+        val d = day(theme)
+        if (t <= 0f) return n
+        if (t >= 1f) return d
         fun c(a: Color, b: Color) = lerp(a, b, t)
         return n.copy(
             look = if (t < 0.5f) Look.NIGHT else Look.DAY,
@@ -204,7 +261,25 @@ object CozyPalettes {
             tintAlpha = n.tintAlpha + (d.tintAlpha - n.tintAlpha) * t,
             accents = n.accents.zip(d.accents) { a, b -> c(a, b) },
             accentNames = if (t < 0.5f) n.accentNames else d.accentNames,
+            photoShade = c(n.photoShade, d.photoShade),
         )
+    }
+}
+
+/**
+ * 0.9.2 app themes (Settings → Theme). Stored by [name]; unknown names fall back to [EARTHY].
+ * Only colours change: same layout, same sizes, no shadows.
+ */
+enum class CozyThemeId(val english: String, val arabic: String) {
+    EARTHY("Earthy brown", "بنّي ترابي"),
+    SKY("Sky blue", "أزرق سماوي"),
+    FOREST("Forest green", "أخضر الغابة"),
+    PINK("Family pink", "وردي عائلي"),
+    PETRA("Petra rose", "وردة البتراء"),
+    AMMAN("Amman olive", "زيتون عمّان");
+
+    companion object {
+        fun fromName(name: String?): CozyThemeId = entries.firstOrNull { it.name == name } ?: EARTHY
     }
 }
 
@@ -231,8 +306,6 @@ object CozyColors {
     val Top: Color @Composable @ReadOnlyComposable get() = LocalPalette.current.top
     val TileText: Color @Composable @ReadOnlyComposable get() = LocalPalette.current.tileText
     val MonoBg: Color @Composable @ReadOnlyComposable get() = LocalPalette.current.monoBg
-    val AccentOptions: List<Color> @Composable @ReadOnlyComposable get() = LocalPalette.current.accents
-    val AccentNames: List<String> @Composable @ReadOnlyComposable get() = LocalPalette.current.accentNames
 
     @Composable @ReadOnlyComposable
     fun tintFor(appName: String): Color = LocalPalette.current.tintFor(appName)
