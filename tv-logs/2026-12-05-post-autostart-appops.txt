@@ -1,0 +1,14 @@
+Uid mode: LEGACY_STORAGE: ignore
+SYSTEM_ALERT_WINDOW: allow; time=+6m17s894ms ago; duration=+4s637ms
+TAKE_AUDIO_FOCUS: allow; time=+6m17s886ms ago
+START_FOREGROUND: allow; time=+6m7s738ms ago (running)
+READ_MEDIA_AUDIO: allow; time=+6m47s850ms ago
+WRITE_MEDIA_AUDIO: deny; rejectTime=+6m47s824ms ago
+READ_MEDIA_VIDEO: allow; time=+6m47s840ms ago
+WRITE_MEDIA_VIDEO: deny; rejectTime=+6m47s820ms ago
+READ_MEDIA_IMAGES: allow; time=+6m47s836ms ago
+WRITE_MEDIA_IMAGES: deny; rejectTime=+6m47s812ms ago
+MANAGE_EXTERNAL_STORAGE: default; rejectTime=+6m47s870ms ago
+NO_ISOLATED_STORAGE: deny; rejectTime=+6m47s864ms ago
+APP_AUTO_START: allow; rejectTime=+7m12s419ms ago
+APP_ASSOC_START: ignore; rejectTime=+20h45m58s345ms ago
