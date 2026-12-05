@@ -20,11 +20,13 @@ Press Home straight away. If anything other than Cozy Home shows up, run the two
 The TV can't end up on a black screen. Android keeps a last-resort Home inside TV Settings (`com.android.tv.settings/.system.FallbackHome`), and we never touch it. Then use section 3 or 4.
 
 ## 3. With the remote only (no PC)
-1. Press the **Settings** key on the remote. It opens TV Settings through the system, not through Google TV (checked 2026-11-28).
+1. Press **Home** to open Cozy Home, then its **Settings** gear (top right) › **System settings**. This opens Android TV Settings. (The remote's own Settings key does nothing while Google TV is disabled: it asks for Google TV's quick-settings panel. Checked 2026-12-05.)
 2. **Apps** › **See all apps** › **Show system apps**.
 3. Open **Google TV** and choose **Enable**. Do this one first. The Enable button is there, checked 2026-11-28.
 4. Go back, find Google's Recovery/setup app (package `com.google.android.tungsten.setupwraith`) and choose **Enable**.
 5. Press Home. Google TV is back.
+
+If Cozy Home itself won't open: use section 4 (PC).
 
 ## 4. With the PC (PowerShell)
 Turn on network debugging on the TV first, then:
@@ -57,7 +59,7 @@ A factory reset turns both apps back on, because a user-level disable doesn't su
 
 ## What stays working without Google TV
 - **Inputs:** the remote's input key opens TCL's own source menu (`com.tcl.sourcemenu`), not Google TV. Cozy Home's Inputs button and the PS5 tile work too.
-- **Settings:** Settings key (above), and Cozy Home's Settings › System settings.
+- **Settings:** Cozy Home's Settings gear › System settings. The remote's Settings key does **not** work (it needs Google TV's panel).
 - **Apps:** all apps open from Cozy Home's rows. Use the "+" tile to add any app.
 
 ## What goes away while Google TV is disabled

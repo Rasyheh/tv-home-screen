@@ -187,7 +187,7 @@ while someone is watching** (a stray OK once flipped a Settings switch, and once
 | `KEYCODE_DPAD_UP` / `DOWN` / `LEFT` / `RIGHT` | 19 / 20 / 21 / 22 | Move focus (focus order, safe-area edge checks, speed tests) |
 | `KEYCODE_DPAD_CENTER` | 23 | OK |
 | `KEYCODE_MENU` | 82 | Opens the tile menu (same as holding OK) |
-| `KEYCODE_SETTINGS` | 176 | TV Settings key (works without Google TV) |
+| `KEYCODE_SETTINGS` | 176 | adb only: opens TV Settings. The remote's real Settings key sends 4077, which needs Google TV and does nothing now |
 | `KEYCODE_TV_INPUT` | 178 | TCL quick panel / source menu |
 | `KEYCODE_APP_SWITCH` | 187 | Recents |
 | `KEYCODE_WAKEUP` | 224 | Wakes the screen without toggling (safe, unlike POWER) |
