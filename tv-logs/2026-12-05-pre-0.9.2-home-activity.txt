@@ -1,0 +1,30 @@
+priority=0 preferredOrder=0 match=0x108000 specificIndex=-1 isDefault=true
+ActivityInfo:
+  name=com.rabuaysheh.tvcozyui.MainActivity
+  packageName=com.rabuaysheh.tvcozyui
+  enabled=true exported=true directBootAware=false
+  taskAffinity=com.rabuaysheh.tvcozyui targetActivity=null persistableMode=PERSIST_ROOT_ONLY
+  launchMode=2 flags=0x200 privateFlags=0x0 theme=0x0
+  screenOrientation=0 configChanges=0x3 softInputMode=0x0
+  lockTaskLaunchMode=LOCK_TASK_LAUNCH_MODE_DEFAULT
+  resizeMode=RESIZE_MODE_RESIZEABLE_VIA_SDK_VERSION
+  ApplicationInfo:
+    packageName=com.rabuaysheh.tvcozyui
+    labelRes=0x7f090003 nonLocalizedLabel=null icon=0x7f040007 banner=0x7f040000
+    processName=com.rabuaysheh.tvcozyui
+    taskAffinity=com.rabuaysheh.tvcozyui
+    uid=10077 flags=0x20c83e44 privateFlags=0x8c001000 theme=0x7f0a0007
+    requiresSmallestWidthDp=0 compatibleWidthLimitDp=0 largestWidthLimitDp=0
+    sourceDir=/data/app/~~C-iU8nMgpoUkJ7PlJKmttw==/com.rabuaysheh.tvcozyui-9W8wLihL4ZpzVsIwg4umXw==/base.apk
+    seinfo=default:targetSdkVersion=30
+    seinfoUser=:complete
+    dataDir=/data/user/0/com.rabuaysheh.tvcozyui
+    deviceProtectedDataDir=/data/user_de/0/com.rabuaysheh.tvcozyui
+    credentialProtectedDataDir=/data/user/0/com.rabuaysheh.tvcozyui
+    enabled=true minSdkVersion=30 targetSdkVersion=34 versionCode=14 targetSandboxVersion=1
+    supportsRtl=true
+    fullBackupContent=true
+    crossProfile=false
+    HiddenApiEnforcementPolicy=2
+    usesNonSdkApi=false
+    allowsPlaybackCapture=true
