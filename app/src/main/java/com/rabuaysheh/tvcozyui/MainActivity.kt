@@ -10,10 +10,15 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalView
+import com.rabuaysheh.tvcozyui.photos.PhotoMode
+import kotlinx.coroutines.delay
 import androidx.lifecycle.lifecycleScope
 import com.rabuaysheh.tvcozyui.alert.AlertScheduler
 import com.rabuaysheh.tvcozyui.data.SettingsStore
@@ -83,6 +88,7 @@ class MainActivity : ComponentActivity() {
             } else {
                 // v2: Glass Day from sunrise, Glass Night from Maghrib (or as set in Settings).
                 CozyTheme(look = lookAt(lookNow, current.look), accentIndex = current.accent) {
+                    KeepAwake(current.photoModeAfter, current.photoModeFor, idle)
                     HomeScreen(settings = current, store = store, homePresses = homePresses.intValue, idle = idle)
                 }
             }
@@ -126,3 +132,27 @@ class MainActivity : ComponentActivity() {
         )
     }
 }
+
+/**
+ * 0.9.2: the TV's own screen saver started before photo mode. While Cozy Home is in front and photo
+ * mode is on, keep the screen awake (the window's keep-screen-on flag, no permission, no TV setting),
+ * up to "Photo mode for" after photo mode starts; then let go so the TV's screen saver and sleep timer
+ * work again. Checked on every key press and every 30 s. Only matters while our window is visible.
+ */
+@Composable
+private fun KeepAwake(afterMinutes: Int, forMinutes: Int, idle: IdleWatch) {
+    val view = LocalView.current
+    LaunchedEffect(afterMinutes, forMinutes, idle.lastKey) {
+        while (true) {
+            val awake = PhotoMode.keepAwake(afterMinutes, forMinutes, idle.idleMillis())
+            if (view.keepScreenOn != awake) {
+                view.keepScreenOn = awake
+                Log.w("CozyHome", "Keep screen awake: $awake")
+            }
+            if (!awake) break
+            delay(KEEP_AWAKE_CHECK_MS)
+        }
+    }
+}
+
+private const val KEEP_AWAKE_CHECK_MS = 30_000L

@@ -460,6 +460,10 @@ fun HomeScreen(settings: CozySettings, store: SettingsStore, homePresses: Int = 
                     scope.launch { store.setPhotoModeAfter(minutes) }
                     toast.show(if (minutes == 0) "Photo mode off" else "Photo mode after ${PhotoMode.label(minutes)}")
                 }
+                override fun photoModeFor(minutes: Int) {
+                    scope.launch { store.setPhotoModeFor(minutes) }
+                    toast.show(if (minutes == 0) "Photo mode stays on" else "Photo mode for ${PhotoMode.labelFor(minutes)}")
+                }
                 override fun photoModeClock(on: Boolean) {
                     scope.launch { store.setPhotoModeClock(on) }
                     toast.show("Photo mode clock ${if (on) "on" else "off"}")

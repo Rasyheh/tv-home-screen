@@ -28,6 +28,8 @@ data class CozySettings(
     val photoEvery: Int = Slideshow.INTERVAL_MINUTES,
     /** 0.9.1: photo mode after this many idle minutes (0 = Off). */
     val photoModeAfter: Int = PhotoMode.DEFAULT_AFTER,
+    /** 0.9.2: how long photo mode keeps the screen awake before the TV may sleep (0 = Always). */
+    val photoModeFor: Int = PhotoMode.DEFAULT_FOR,
     /** 0.9.1: photo mode's bottom-left card (clock and next prayer). */
     val photoModeClock: Boolean = true,
     /** 0.9.1: the photo's date on its caption / label. */
@@ -46,6 +48,7 @@ class SettingsStore(context: Context) {
             look = prefs[LOOK]?.let { name -> LookSetting.entries.firstOrNull { it.name == name } } ?: LookSetting.AUTO,
             photoEvery = prefs[PHOTO_EVERY]?.takeIf { it in Slideshow.INTERVAL_CHOICES } ?: Slideshow.INTERVAL_MINUTES,
             photoModeAfter = PhotoMode.sanitize(prefs[PHOTO_MODE_AFTER]),
+            photoModeFor = PhotoMode.sanitizeFor(prefs[PHOTO_MODE_FOR]),
             photoModeClock = prefs[PHOTO_MODE_CLOCK] ?: true,
             showPhotoDate = prefs[PHOTO_DATE] ?: true,
         )
@@ -56,6 +59,8 @@ class SettingsStore(context: Context) {
     suspend fun setPhotoEvery(minutes: Int) = store.edit { it[PHOTO_EVERY] = minutes }
 
     suspend fun setPhotoModeAfter(minutes: Int) = store.edit { it[PHOTO_MODE_AFTER] = PhotoMode.sanitize(minutes) }
+
+    suspend fun setPhotoModeFor(minutes: Int) = store.edit { it[PHOTO_MODE_FOR] = PhotoMode.sanitizeFor(minutes) }
 
     suspend fun setPhotoModeClock(on: Boolean) = store.edit { it[PHOTO_MODE_CLOCK] = on }
 
@@ -84,6 +89,7 @@ class SettingsStore(context: Context) {
         val LOOK = stringPreferencesKey("look")
         val PHOTO_EVERY = intPreferencesKey("photo_every")
         val PHOTO_MODE_AFTER = intPreferencesKey("photo_mode_after")
+        val PHOTO_MODE_FOR = intPreferencesKey("photo_mode_for")
         val PHOTO_MODE_CLOCK = booleanPreferencesKey("photo_mode_clock")
         val PHOTO_DATE = booleanPreferencesKey("photo_date")
 

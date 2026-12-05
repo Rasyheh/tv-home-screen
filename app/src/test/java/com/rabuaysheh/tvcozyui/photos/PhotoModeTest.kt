@@ -45,4 +45,33 @@ class PhotoModeTest {
         assertFalse(PhotoMode.shouldStart(5, five, hasPhoto = true, homeIdle = false)) // Settings open
         assertTrue(PhotoMode.shouldStart(1, 60_000L, hasPhoto = true, homeIdle = true))
     }
+
+    // 0.9.2 "Photo mode for" and keeping the screen awake.
+
+    @Test fun photoModeForChoicesAndDefault() {
+        assertEquals(listOf(60, 120, 240, 0), PhotoMode.FOR_CHOICES)
+        assertEquals(60, PhotoMode.DEFAULT_FOR)
+        assertEquals("1 h / 2 h / 4 h / Always", PhotoMode.FOR_CHOICES_TEXT)
+        assertEquals(60, PhotoMode.sanitizeFor(null))
+        assertEquals(60, PhotoMode.sanitizeFor(90))
+        assertEquals(0, PhotoMode.sanitizeFor(0))
+        assertEquals(120, PhotoMode.stepFor(60, 1))
+        assertEquals(0, PhotoMode.stepFor(60, -1))
+        assertEquals(60, PhotoMode.stepFor(0, 1))
+    }
+
+    @Test fun keepsAwakeThroughTheWaitAndOneHourOfPhotoMode() {
+        val min = 60_000L
+        // Photo mode after 5 min, for 1 h: awake until 65 min with no key press.
+        assertTrue(PhotoMode.keepAwake(5, 60, 0))
+        assertTrue(PhotoMode.keepAwake(5, 60, 64 * min))
+        assertFalse(PhotoMode.keepAwake(5, 60, 65 * min))
+        // Always: never lets go.
+        assertTrue(PhotoMode.keepAwake(5, 0, 600 * min))
+    }
+
+    @Test fun photoModeOffLeavesTheScreenSaverAlone() {
+        assertFalse(PhotoMode.keepAwake(0, 60, 0))
+    }
 }
+

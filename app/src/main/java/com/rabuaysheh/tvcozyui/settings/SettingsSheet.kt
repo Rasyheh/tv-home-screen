@@ -100,6 +100,7 @@ interface SettingsActions {
     fun alert(prayer: Prayer, on: Boolean)
     fun autoAdhan(prayer: Prayer, on: Boolean)
     fun photoModeAfter(minutes: Int)
+    fun photoModeFor(minutes: Int)
     fun photoModeClock(on: Boolean)
     fun showPhotoDate(on: Boolean)
     fun look(setting: LookSetting)
@@ -267,6 +268,14 @@ fun BoxScope.SettingsSheet(
                 onLeftRight = { d -> actions.photoModeAfter(PhotoMode.step(after, d)) },
                 label = "Photo mode after ${PhotoMode.label(after)}",
             ) { Lines("Photo mode after", "${PhotoMode.label(after)} with no remote press · left/right: ${PhotoMode.CHOICES_TEXT}") }
+            val runFor = settings.photoModeFor
+            SettingsItem(
+                icon = CozyIcons.Photo,
+                onClick = { actions.photoModeFor(PhotoMode.stepFor(runFor, 1)) },
+                onLeftRight = { d -> actions.photoModeFor(PhotoMode.stepFor(runFor, d)) },
+                dim = after == 0,
+                label = "Photo mode for ${PhotoMode.labelFor(runFor)}",
+            ) { Lines("Photo mode for", "${PhotoMode.labelFor(runFor)}, then the TV may sleep · left/right: ${PhotoMode.FOR_CHOICES_TEXT}") }
             SettingsItem(
                 icon = CozyIcons.Crescent,
                 onClick = { actions.photoModeClock(!settings.photoModeClock) },
