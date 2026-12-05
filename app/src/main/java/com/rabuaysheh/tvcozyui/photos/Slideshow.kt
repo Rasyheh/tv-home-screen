@@ -6,13 +6,13 @@ import kotlin.random.Random
 
 /**
  * Which photo to show, from the clock alone: the day's shuffled order plus the current slot
- * (every 3 / 5 / 10 / 30 minutes, a setting since 0.8.0; 5 by default).
+ * (every 1 / 3 / 5 / 10 / 30 minutes, a setting since 0.8.0, 1 added in 0.9.2; 5 by default).
  * No timer and no saved position, so a launcher restart lands on the same photo. Pure, unit-tested.
  */
 object Slideshow {
     const val INTERVAL_MINUTES = 5
-    /** "Change photo every" choices in Settings order (Rasheed, 2026-12-03). */
-    val INTERVAL_CHOICES = listOf(3, 5, 10, 30)
+    /** "Change photo every" choices in Settings order (Rasheed, 2026-12-03; 1 min added 2026-12-05). */
+    val INTERVAL_CHOICES = listOf(1, 3, 5, 10, 30)
     const val MAX_DOTS = 5
 
     /** File names in today's order: sorted first, so the same folder shuffles the same way all day. */

@@ -26,7 +26,7 @@ data class CozySettings(
     val autoAdhan: Set<Prayer> = Prayer.entries.toSet(),
     /** v2: day/night look. AUTO = night from Maghrib until sunrise. */
     val look: LookSetting = LookSetting.AUTO,
-    /** 0.8.0: "Change photo every" 3 / 5 / 10 / 30 minutes. */
+    /** 0.8.0: "Change photo every" 1 / 3 / 5 / 10 / 30 minutes (1 since 0.9.2). */
     val photoEvery: Int = Slideshow.INTERVAL_MINUTES,
     /** 0.9.1: photo mode after this many idle minutes (0 = Off). */
     val photoModeAfter: Int = PhotoMode.DEFAULT_AFTER,

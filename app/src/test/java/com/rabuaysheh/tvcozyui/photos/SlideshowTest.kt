@@ -26,6 +26,8 @@ class SlideshowTest {
     }
 
     @Test fun intervalIsASetting() {
+        assertEquals(60, Slideshow.slot(LocalTime.of(1, 0), 1))
+        assertEquals(607, Slideshow.slot(LocalTime.of(10, 7), 1))
         assertEquals(20, Slideshow.slot(LocalTime.of(1, 0), 3))
         assertEquals(12, Slideshow.slot(LocalTime.of(1, 0), 5))
         assertEquals(6, Slideshow.slot(LocalTime.of(1, 0), 10))
