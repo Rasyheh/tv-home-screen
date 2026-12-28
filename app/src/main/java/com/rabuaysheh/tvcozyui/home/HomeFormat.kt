@@ -37,7 +37,7 @@ object DateLine {
     /** Today's date in Riyadh, whatever zone [now] is in. */
     fun riyadhDate(now: ZonedDateTime): LocalDate = now.withZoneSameInstant(Riyadh.ZONE).toLocalDate()
 
-    private val HIJRI_MONTHS = listOf(
+    val HIJRI_MONTHS = listOf(
         "محرم", "صفر", "ربيع الأول", "ربيع الآخر", "جمادى الأولى", "جمادى الآخرة",
         "رجب", "شعبان", "رمضان", "شوال", "ذو القعدة", "ذو الحجة",
     )
