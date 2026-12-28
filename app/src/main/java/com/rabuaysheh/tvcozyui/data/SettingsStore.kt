@@ -36,6 +36,14 @@ data class CozySettings(
     val photoModeClock: Boolean = true,
     /** 0.9.1: the photo's date on its caption / label. */
     val showPhotoDate: Boolean = true,
+    /** 0.10.0 family calendar: the soft click on each remote key while the calendar is open. */
+    val calendarSound: Boolean = true,
+    /** 0.10.0: small Umm al-Qura day numbers in the calendar's days. */
+    val calendarHijri: Boolean = true,
+    /** 0.10.0: the calendar in Arabic, right to left (the rest of Cozy Home stays English). */
+    val calendarArabic: Boolean = false,
+    /** 0.10.0: month view (true) or week view. */
+    val calendarMonth: Boolean = true,
 )
 
 /** Settings on disk (Jetpack DataStore, app-private). Read by the home screen and the alarm receivers. */
@@ -53,6 +61,10 @@ class SettingsStore(context: Context) {
             photoModeFor = PhotoMode.sanitizeFor(prefs[PHOTO_MODE_FOR]),
             photoModeClock = prefs[PHOTO_MODE_CLOCK] ?: true,
             showPhotoDate = prefs[PHOTO_DATE] ?: true,
+            calendarSound = prefs[CAL_SOUND] ?: true,
+            calendarHijri = prefs[CAL_HIJRI] ?: true,
+            calendarArabic = prefs[CAL_ARABIC] ?: false,
+            calendarMonth = prefs[CAL_MONTH] ?: true,
         )
     }
 
@@ -67,6 +79,14 @@ class SettingsStore(context: Context) {
     suspend fun setPhotoModeClock(on: Boolean) = store.edit { it[PHOTO_MODE_CLOCK] = on }
 
     suspend fun setShowPhotoDate(on: Boolean) = store.edit { it[PHOTO_DATE] = on }
+
+    suspend fun setCalendarSound(on: Boolean) = store.edit { it[CAL_SOUND] = on }
+
+    suspend fun setCalendarHijri(on: Boolean) = store.edit { it[CAL_HIJRI] = on }
+
+    suspend fun setCalendarArabic(on: Boolean) = store.edit { it[CAL_ARABIC] = on }
+
+    suspend fun setCalendarMonth(on: Boolean) = store.edit { it[CAL_MONTH] = on }
 
     suspend fun current(): CozySettings = settings.first()
 
@@ -95,6 +115,10 @@ class SettingsStore(context: Context) {
         val PHOTO_MODE_FOR = intPreferencesKey("photo_mode_for")
         val PHOTO_MODE_CLOCK = booleanPreferencesKey("photo_mode_clock")
         val PHOTO_DATE = booleanPreferencesKey("photo_date")
+        val CAL_SOUND = booleanPreferencesKey("calendar_sound")
+        val CAL_HIJRI = booleanPreferencesKey("calendar_hijri")
+        val CAL_ARABIC = booleanPreferencesKey("calendar_arabic")
+        val CAL_MONTH = booleanPreferencesKey("calendar_month")
 
         // "FAJR,ASR"; an empty string means every alert is off. Unknown names are ignored.
         fun encodePrayers(set: Set<Prayer>): String = Prayer.entries.filter { it in set }.joinToString(",") { it.name }
