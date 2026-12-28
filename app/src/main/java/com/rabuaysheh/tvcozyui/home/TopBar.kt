@@ -62,6 +62,8 @@ fun TopBar(
     inputsRequester: FocusRequester,
     onAllApps: () -> Unit = {},
     allAppsRequester: FocusRequester = remember { FocusRequester() },
+    /** 0.10.0: the family calendar chip, centred between the greeting and the clock (mock option A). */
+    calendarChip: @Composable () -> Unit = {},
 ) {
     Row(
         modifier = Modifier.fillMaxWidth().height(96.px),
@@ -69,6 +71,7 @@ fun TopBar(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Greeting(HomeFormat.greeting(time))
+        calendarChip()
         Row(verticalAlignment = Alignment.CenterVertically) {
             Clock(time, date)
             Spacer(Modifier.width((22 + 18).px))

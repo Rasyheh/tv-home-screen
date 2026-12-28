@@ -5,6 +5,17 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import com.rabuaysheh.tvcozyui.calendar.CalendarActions
+import com.rabuaysheh.tvcozyui.calendar.CalendarChip
+import com.rabuaysheh.tvcozyui.calendar.CalendarRepository
+import com.rabuaysheh.tvcozyui.calendar.CalendarScreen
+import com.rabuaysheh.tvcozyui.calendar.SyncState
+import java.time.YearMonth
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -32,6 +43,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
@@ -126,6 +138,29 @@ fun HomeScreen(settings: CozySettings, store: SettingsStore, homePresses: Int = 
     var inputsPanel by remember { mutableStateOf(false) }
     var allApps by remember { mutableStateOf(false) }
     val allAppsRequester = remember { FocusRequester() }
+
+    // 0.10.0 family calendar: read-only from Google with the TV's own account, last good copy on disk.
+    val calendarRepo = remember { CalendarRepository(context) }
+    val calendarSnapshot by calendarRepo.snapshot.collectAsState()
+    val calendarState by calendarRepo.state.collectAsState()
+    val calendarExtra by calendarRepo.extra.collectAsState()
+    var calendarOpen by remember { mutableStateOf(false) }
+    val calendarChipRequester = remember { FocusRequester() }
+    // Asks Google only while Home (or the calendar on it) is on screen: on open, then every 5 minutes.
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(Unit) {
+        calendarRepo.load()
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                calendarRepo.refresh(DateLine.riyadhDate(java.time.ZonedDateTime.now()))
+                delay(CalendarRepository.REFRESH_MS)
+            }
+        }
+    }
+    // Android's account picker and Google's one-time Allow screen; either way, try again when they close.
+    val googleScreen = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        scope.launch { calendarRepo.refresh(DateLine.riyadhDate(java.time.ZonedDateTime.now())) }
+    }
     var menu by remember { mutableStateOf<MenuTarget?>(null) }
     var pickerRow by remember { mutableStateOf<RowId?>(null) }
     var focusTarget by remember { mutableStateOf<Pair<RowId, String>?>(null) }
@@ -167,13 +202,14 @@ fun HomeScreen(settings: CozySettings, store: SettingsStore, homePresses: Int = 
         settingsOpen = false
         inputsPanel = false
         allApps = false
+        calendarOpen = false
         menu = null
         pickerRow = null
         focusTarget = RowId.WATCH to (tiles(RowId.WATCH).firstOrNull()?.key ?: ADD_KEY)
     }
 
     // 0.9.1 photo mode: after the chosen idle time with nothing open over Home and a photo to show.
-    val homeIdle = !settingsOpen && !inputsPanel && !allApps && menu == null && pickerRow == null
+    val homeIdle = !settingsOpen && !inputsPanel && !allApps && !calendarOpen && menu == null && pickerRow == null
     val hasPhoto = slideshow.photo != null
     // The timer reads the last key time only here, never in composition, so a key press doesn't recompose Home.
     LaunchedEffect(settings.photoModeAfter, homeIdle, hasPhoto) {
@@ -213,6 +249,15 @@ fun HomeScreen(settings: CozySettings, store: SettingsStore, homePresses: Int = 
                 onSettings = { settingsOpen = true },
                 settingsRequester = settingsRequester,
                 inputsRequester = inputsRequester,
+                calendarChip = {
+                    CalendarChip(
+                        snapshot = calendarSnapshot,
+                        connected = calendarState !is SyncState.NotConnected,
+                        now = now.toLocalDateTime(),
+                        modifier = Modifier.focusRequester(calendarChipRequester),
+                        onOpen = { calendarOpen = true },
+                    )
+                },
             )
             Spacer(Modifier.height(36.px))
             // 0.9.0: the 0.7 frame row is back: the photo card and, on its right, the prayer box.
@@ -496,6 +541,38 @@ fun HomeScreen(settings: CozySettings, store: SettingsStore, homePresses: Int = 
                 override fun close() {
                     settingsOpen = false
                     runCatching { settingsRequester.requestFocus() }
+                }
+            },
+        )
+
+        CalendarScreen(
+            visible = calendarOpen,
+            today = date,
+            snapshot = calendarSnapshot,
+            eventsOn = { d -> calendarRepo.on(d, calendarSnapshot, calendarExtra) },
+            state = calendarState,
+            settings = settings,
+            actions = object : CalendarActions {
+                override fun setSound(on: Boolean) { scope.launch { store.setCalendarSound(on) } }
+                override fun setHijri(on: Boolean) { scope.launch { store.setCalendarHijri(on) } }
+                override fun setArabic(on: Boolean) { scope.launch { store.setCalendarArabic(on) } }
+                override fun setMonthView(on: Boolean) { scope.launch { store.setCalendarMonth(on) } }
+                override fun connect() {
+                    runCatching { googleScreen.launch(calendarRepo.chooseAccountIntent()) }
+                        .onFailure { toast.show("Couldn't open the account picker") }
+                }
+                override fun allow() {
+                    val needs = calendarState as? SyncState.NeedsAllow ?: return
+                    runCatching { googleScreen.launch(needs.intent) }.onFailure { toast.show("Couldn't open Google's Allow screen") }
+                }
+                override fun retry() { scope.launch { calendarRepo.refresh(date) } }
+                override fun monthShown(month: YearMonth) { scope.launch { calendarRepo.ensureMonth(month, date) } }
+            },
+            onClose = {
+                calendarOpen = false
+                scope.launch {
+                    withFrameNanos { }
+                    runCatching { calendarChipRequester.requestFocus() }
                 }
             },
         )
