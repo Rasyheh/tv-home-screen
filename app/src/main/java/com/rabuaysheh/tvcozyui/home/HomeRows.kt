@@ -359,6 +359,23 @@ fun AppTile(
         .cozyHoldable(onClick = onClick, onHold = onHold)
         .cozyClickable(interaction, onClick)
 
+    // 0.9.3: a PS5 input gets its own banner (Rasheed's pick D: black wordmark on white), like the app banners.
+    if (style == TileStyle.BIG && tile.isInput && isPs5(tile.name)) {
+        Box(base.glass(shape, frosted = false).semantics { contentDescription = tile.name }
+            .cozyHoldable(onClick = onClick, onHold = onHold)
+            .cozyClickable(interaction, onClick)) {
+            Box(Modifier.fillMaxSize().clip(shape).background(Ps5Banner.Paper, shape), contentAlignment = Alignment.Center) {
+                Image(
+                    CozyIcons.Ps5Wordmark,
+                    contentDescription = null,
+                    modifier = Modifier.size(Ps5Banner.LOGO.px),
+                    colorFilter = ColorFilter.tint(Ps5Banner.Ink),
+                )
+            }
+            if (tag != null) TileTag(tag, Modifier.align(Alignment.TopEnd))
+        }
+        return
+    }
     if (banner != null) {
         Box(tileModifier) {
             Image(banner, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().clip(shape))
@@ -417,6 +434,18 @@ fun inputIcon(tile: CatalogEntry): ImageVector = when {
     tile.inputKind == com.rabuaysheh.tvcozyui.rows.InputKind.TUNER -> CozyIcons.Antenna
     CONSOLE.containsMatchIn(tile.name) -> CozyIcons.Pad
     else -> CozyIcons.Tv
+}
+
+/** True for an input named like a PS5 ("PS5", "PS 5", "PlayStation", "PlayStation 5"); it gets the PS5 banner. */
+fun isPs5(name: String): Boolean = PS5.containsMatchIn(name)
+
+private val PS5 = Regex("""\b(PS\s?5|PlayStation(\s?5)?)\b""", RegexOption.IGNORE_CASE)
+
+/** PS5 banner colours and logo size (from the 0.9.3 mock, option D). Fixed on every theme, like app banners. */
+private object Ps5Banner {
+    val Paper = Color(0xFFF4F5F7)
+    val Ink = Color(0xFF0B0F1A)
+    const val LOGO = 170
 }
 
 private val CONSOLE = Regex("""\b(PS\s?\d|PlayStation|Xbox|Switch|Nintendo)\b""", RegexOption.IGNORE_CASE)

@@ -276,6 +276,14 @@ each theme looks like the mock by day and night; the prayer card uses the theme.
 
 ---
 
+## 0.9.3 — PS5 logo on the PS5 tile — 2026-12-28
+
+- The PS5 (HDMI 2) tile in Watch together now shows a banner like the apps: black PS5 wordmark on white (Rasheed picked option D from the mock).
+- Applies to any input named PS5 / PS 5 / PlayStation (5); same on every theme, day and night. Pill and small tiles and the Inputs panel keep the game pad.
+- Logo path: Simple Icons "playstation5" (CC0), drawn as a vector, no image file. versionCode 16.
+
+---
+
 ## Kickoff prompt for Claude Code
 
 ```
