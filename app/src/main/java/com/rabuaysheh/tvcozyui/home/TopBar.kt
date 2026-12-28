@@ -71,7 +71,8 @@ fun TopBar(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Greeting(HomeFormat.greeting(time))
-        calendarChip()
+        // Only the room left between the greeting and the clock, so a long event can never overlap them.
+        Box(Modifier.weight(1f, fill = false).padding(horizontal = 24.px)) { calendarChip() }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Clock(time, date)
             Spacer(Modifier.width((22 + 18).px))

@@ -12,7 +12,9 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -20,9 +22,6 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextDirection
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.tv.material3.LocalTextStyle
 import androidx.tv.material3.Text
 import com.rabuaysheh.tvcozyui.ui.components.cozyClickable
 import com.rabuaysheh.tvcozyui.ui.components.cozyFocus
@@ -31,7 +30,6 @@ import com.rabuaysheh.tvcozyui.ui.components.rememberInteraction
 import com.rabuaysheh.tvcozyui.ui.theme.CozyColors
 import com.rabuaysheh.tvcozyui.ui.theme.CozyIcons
 import com.rabuaysheh.tvcozyui.ui.theme.Nunito
-import com.rabuaysheh.tvcozyui.ui.theme.Tajawal
 import com.rabuaysheh.tvcozyui.ui.theme.px
 import com.rabuaysheh.tvcozyui.ui.theme.tx
 import java.time.LocalDateTime
@@ -51,6 +49,7 @@ fun CalendarChip(
     // Recomputed once a minute at most (now ticks per minute) or when Google sends new events.
     val next = remember(snapshot, now) { Upcoming.next(snapshot, now, count = 1).firstOrNull() }
     val interaction = rememberInteraction()
+    val focused by interaction.collectIsFocusedAsState()
     val shape = RoundedCornerShape(38.px)
     val en = CalendarText(arabic = false)
     val label = when {
@@ -82,17 +81,8 @@ fun CalendarChip(
         if (next != null) {
             val color = snapshot.calendar(next.calendarId)?.color ?: 0xFF888888
             Box(Modifier.size(14.px).background(Color(color), CircleShape))
-            val arabic = next.title.any { it in '\u0600'..'\u06FF' }
-            Text(
-                next.title,
-                fontFamily = if (arabic) Tajawal else Nunito,
-                fontWeight = FontWeight.ExtraBold,
-                fontSize = 24.tx,
-                color = CozyColors.Text,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                style = LocalTextStyle.current.copy(textDirection = TextDirection.Content),
-            )
+            // A long title scrolls while the chip is focused, and ends in "…" otherwise.
+            EventTitle(next.title, 24, scroll = focused, color = CozyColors.Text)
         }
     }
 }

@@ -3,6 +3,7 @@ package com.rabuaysheh.tvcozyui.calendar
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -13,7 +14,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -227,9 +228,10 @@ fun BoxScope.CalendarScreen(
                             style = LocalTextStyle.current.copy(textDirection = if (t.arabic) TextDirection.Ltr else TextDirection.Rtl),
                         )
                     }
-                    Legend(snapshot.calendars, c)
-                    Spacer(Modifier.weight(1f))
-                    SyncLine(state, snapshot.updated, t, c, actions)
+                    // The status line gets only the room that's left, and ends in "…" rather than overlap.
+                    Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+                        SyncLine(state, snapshot.updated, t, c, actions)
+                    }
                     Segmented(
                         first = t.week,
                         second = t.month,
@@ -328,6 +330,13 @@ fun BoxScope.CalendarScreen(
                                     }
                                 }
                             }
+                        }
+                    }
+                    // The family's calendars, one colour each, in a thin row under the days (the top bar has no
+                    // room for six names). Names and colours are the ones set in Google Calendar.
+                    if (snapshot.calendars.isNotEmpty()) {
+                        Box(Modifier.fillMaxWidth().padding(top = 10.px).height(36.px), contentAlignment = Alignment.Center) {
+                            Legend(snapshot.calendars, c)
                         }
                     }
                 }
@@ -515,8 +524,10 @@ private fun ColumnScope.DayEvents(date: LocalDate, events: List<DayEvent>, snaps
             ) {
                 Dot(Color(cal?.color ?: 0xFF888888), 14)
                 Text(t.time(e.time), modifier = Modifier.width(132.px), fontWeight = FontWeight.Bold, fontSize = 22.tx, color = c.muted, maxLines = 1)
-                EventTitle(e.title, 28, Modifier.weight(1f))
-                cal?.let { Text(it.name, fontWeight = FontWeight.Bold, fontSize = 19.tx, color = c.muted, maxLines = 1) }
+                EventTitle(e.title, 28, Modifier.weight(1f), scroll = true)
+                cal?.let {
+                    Text(it.name, modifier = Modifier.widthIn(max = 140.px), fontWeight = FontWeight.Bold, fontSize = 19.tx, color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
             }
         }
         if (events.size > MAX_LIST) {
@@ -527,22 +538,32 @@ private fun ColumnScope.DayEvents(date: LocalDate, events: List<DayEvent>, snaps
 
 private const val MAX_LIST = 6
 
-/** An event's title as the family typed it: Arabic titles right-to-left in Tajawal, the rest Nunito. */
+/**
+ * An event's title as the family typed it: Arabic titles right-to-left in Tajawal, the rest Nunito.
+ * Rasheed: a title too long for its place scrolls (marquee), but only where you're looking ([scroll]:
+ * the selected day's list, the focused week day); elsewhere it ends in "…", so the TV isn't redrawing
+ * dozens of moving titles every frame.
+ */
 @Composable
-private fun EventTitle(title: String, size: Int, modifier: Modifier = Modifier, maxLines: Int = 1) {
-    val arabic = remember(title) { title.any { it in '\u0600'..'\u06FF' } }
-    Text(
-        title,
-        modifier = modifier,
-        fontFamily = if (arabic) Tajawal else Nunito,
-        fontWeight = FontWeight.ExtraBold,
-        fontSize = size.tx,
-        lineHeight = 1.2.em,
-        maxLines = maxLines,
-        overflow = TextOverflow.Ellipsis,
-        style = LocalTextStyle.current.copy(textDirection = TextDirection.Content),
-    )
+internal fun EventTitle(title: String, size: Int, modifier: Modifier = Modifier, scroll: Boolean = false, color: Color = Color.Unspecified) {
+    val arabic = remember(title) { isArabic(title) }
+    CompositionLocalProvider(LocalLayoutDirection provides if (arabic) LayoutDirection.Rtl else LayoutDirection.Ltr) {
+        Text(
+            title,
+            modifier = modifier.then(if (scroll) Modifier.basicMarquee(iterations = Int.MAX_VALUE, initialDelayMillis = 1_200, repeatDelayMillis = 1_500) else Modifier),
+            fontFamily = if (arabic) Tajawal else Nunito,
+            fontWeight = FontWeight.ExtraBold,
+            fontSize = size.tx,
+            lineHeight = 1.2.em,
+            color = color,
+            maxLines = 1,
+            overflow = if (scroll) TextOverflow.Clip else TextOverflow.Ellipsis,
+            style = LocalTextStyle.current.copy(textDirection = if (arabic) TextDirection.Rtl else TextDirection.Ltr),
+        )
+    }
 }
+
+internal fun isArabic(text: String) = text.any { it in '\u0600'..'\u06FF' }
 
 // ---------------------------------------------------------------- the grid
 
@@ -618,6 +639,7 @@ private fun WeekDay(
 ) {
     val shape = RoundedCornerShape(24.px)
     val interaction = rememberInteraction()
+    val focused by interaction.collectIsFocusedAsState()
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     Column(
         modifier
@@ -662,7 +684,7 @@ private fun WeekDay(
                     .padding(start = 16.px, end = 10.px, top = 8.px, bottom = 8.px),
             ) {
                 Text(t.time(e.time), fontWeight = FontWeight.Bold, fontSize = 16.tx, color = c.muted, maxLines = 1)
-                EventTitle(e.title, 19, maxLines = 2)
+                EventTitle(e.title, 19, scroll = focused)
             }
         }
         if (events.size > WEEK_LIST) {
