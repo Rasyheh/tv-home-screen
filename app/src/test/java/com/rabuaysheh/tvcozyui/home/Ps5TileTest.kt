@@ -39,4 +39,11 @@ class Ps5WordmarkPathTest {
         org.junit.Assert.assertFalse(path.contains('m'))
         org.junit.Assert.assertEquals(3, path.count { it == 'M' })
     }
+
+    /** Same rule for the PlayStation symbol: no relative m (the original had "zm", which Android draws from the wrong point). */
+    @org.junit.Test fun symbolSubpathsStartAbsolute() {
+        val path = com.rabuaysheh.tvcozyui.ui.theme.CozyIcons.PLAYSTATION_SYMBOL_PATH
+        org.junit.Assert.assertFalse(path.contains('m'))
+        org.junit.Assert.assertEquals(3, path.count { it == 'M' })
+    }
 }
