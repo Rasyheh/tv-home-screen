@@ -16,8 +16,8 @@ android {
         applicationId = "com.rabuaysheh.tvcozyui"
         minSdk = 30
         targetSdk = 34
-        versionCode = 19
-        versionName = "0.10.2"
+        versionCode = 20
+        versionName = "0.10.3"
 
         // The TV is 32-bit only. We ship no native code; this guards against a library sneaking some in.
         ndk { abiFilters += "armeabi-v7a" }
