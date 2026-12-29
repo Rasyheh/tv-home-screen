@@ -17,3 +17,19 @@ class Ps5TileTest {
         }
     }
 }
+
+class Ps5WordmarkPathTest {
+    /** Every arc in the PS5 path has its two flags as separate, space-split numbers (packed flags drew a wedge on the TV). */
+    @org.junit.Test fun arcFlagsAreSpaced() {
+        val path = com.rabuaysheh.tvcozyui.ui.theme.CozyIcons.PS5_WORDMARK_PATH
+        val arcs = Regex("""[aA]([^a-zA-Z]*)""").findAll(path).map { it.groupValues[1].trim() }.toList()
+        org.junit.Assert.assertTrue(arcs.isNotEmpty())
+        arcs.forEach { args ->
+            val parts = args.split(' ')
+            org.junit.Assert.assertEquals(args, 0, parts.size % 7)
+            parts.chunked(7).forEach { arc ->
+                org.junit.Assert.assertTrue(args, arc[3] in setOf("0", "1") && arc[4] in setOf("0", "1"))
+            }
+        }
+    }
+}
