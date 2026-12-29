@@ -25,7 +25,6 @@ class CalendarText(val arabic: Boolean) {
     val today = if (arabic) "اليوم" else "Today"
     val nothing = if (arabic) "لا توجد مواعيد" else "Nothing planned"
     val allDay = if (arabic) "طوال اليوم" else "All day"
-    val sound = if (arabic) "صوت النقر" else "Click sound"
     val hijri = if (arabic) "التاريخ الهجري" else "Hijri dates"
     val language = if (arabic) "اللغة" else "Language"
     val back = if (arabic) "رجوع: يغلق اللوحة ثم الشاشة الرئيسية" else "Back: close panel, then Home"

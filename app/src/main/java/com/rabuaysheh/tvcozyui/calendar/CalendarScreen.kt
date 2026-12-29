@@ -27,7 +27,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
@@ -90,7 +89,6 @@ import java.time.YearMonth
 
 /** What the calendar asks Home to do (save a setting, talk to Google). */
 interface CalendarActions {
-    fun setSound(on: Boolean)
     fun setHijri(on: Boolean)
     fun setArabic(on: Boolean)
     fun setMonthView(on: Boolean)
@@ -131,8 +129,6 @@ fun BoxScope.CalendarScreen(
     var layer by remember { mutableStateOf(Layer.NONE) }
     val scope = rememberCoroutineScope()
 
-    val sound = remember { ClickSound() }
-    DisposableEffect(Unit) { onDispose { sound.release() } }
 
     val dayRequesters = remember { mutableStateMapOf<LocalDate, FocusRequester>() }
     fun dayRequester(d: LocalDate) = dayRequesters.getOrPut(d) { FocusRequester() }
@@ -188,14 +184,6 @@ fun BoxScope.CalendarScreen(
                 .onPreviewKeyEvent { e ->
                     if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                     val k = e.key
-                    if (settings.calendarSound) {
-                        when (k) {
-                            Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> sound.press()
-                            Key.DirectionUp, Key.DirectionDown, Key.DirectionLeft, Key.DirectionRight, Key.Back,
-                            Key.PageUp, Key.PageDown, Key.ChannelUp, Key.ChannelDown -> sound.move()
-                            else -> Unit
-                        }
-                    }
                     if (layer == Layer.NONE && k in PAGE_KEYS) {
                         step(if (k == Key.PageUp || k == Key.ChannelDown) -1 else 1)
                         focusDay(selected)
@@ -796,8 +784,7 @@ private fun BoxScope.SettingsPanel(
             .focusGroup(),
         verticalArrangement = Arrangement.spacedBy(22.px),
     ) {
-        PanelRow(t.sound) { Switch(settings.calendarSound, c, Modifier.focusRequester(firstSwitch)) { actions.setSound(!settings.calendarSound) } }
-        PanelRow(t.hijri) { Switch(settings.calendarHijri, c) { actions.setHijri(!settings.calendarHijri) } }
+        PanelRow(t.hijri) { Switch(settings.calendarHijri, c, Modifier.focusRequester(firstSwitch)) { actions.setHijri(!settings.calendarHijri) } }
         PanelRow(t.language) {
             Segmented(
                 first = "English",

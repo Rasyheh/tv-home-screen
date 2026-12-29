@@ -553,7 +553,6 @@ fun HomeScreen(settings: CozySettings, store: SettingsStore, homePresses: Int = 
             state = calendarState,
             settings = settings,
             actions = object : CalendarActions {
-                override fun setSound(on: Boolean) { scope.launch { store.setCalendarSound(on) } }
                 override fun setHijri(on: Boolean) { scope.launch { store.setCalendarHijri(on) } }
                 override fun setArabic(on: Boolean) { scope.launch { store.setCalendarArabic(on) } }
                 override fun setMonthView(on: Boolean) { scope.launch { store.setCalendarMonth(on) } }
