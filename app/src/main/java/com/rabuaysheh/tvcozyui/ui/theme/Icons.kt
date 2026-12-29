@@ -30,6 +30,21 @@ object CozyIcons {
         "M6 9h12a4 4 0 0 1 3.8 5.3l-1 3a2.5 2.5 0 0 1-4.3.7L15 16H9l-1.5 2a2.5 2.5 0 0 1-4.3-.7l-1-3A4 4 0 0 1 6 9z",
         "M7 12v2M6 13h2M16 12h.01M18 14h.01",
     )
+    /**
+     * 0.9.3 PS5 tile: the PS5 wordmark (filled; path from Simple Icons, CC0). Tint it at the call site.
+     * Every subpath starts with an absolute M. On Android a relative "m" after "z" is taken from the last drawn
+     * point, not the subpath start as in SVG, which drew a dark wedge at the top left of the 5 on the TV.
+     * Arc flags are written with spaces ("0 0 1.38", not "001.38").
+     */
+    const val PS5_WORDMARK_PATH = "M10.4499 14.56905a1.38287 1.38287 0 0 0 1.38287 -1.38287v-2.37841a.83315 .83315 0 0 1 .83416 -.83315h2.68403a.03732 .03732 0 0 0 .03631 -.03732V9.4612a.03631 .03631 0 0 0 -.0363 -.0363H12.1172a1.38287 1.38287 0 0 0 -1.38388 1.38286v2.38043a.83416 .83416 0 0 1 -.83315 .83415H7.25347a.03631 .03631 0 0 0 -.03631 .03632v.47608a.03631 .03631 0 0 0 .03631 .03631zM16.49478 11.35749V9.4612a.03631 .03631 0 0 1 .0363 -.0363h7.30772a.03732 .03732 0 0 1 .03732 .0363v.47609a.03833 .03833 0 0 1 -.03732 .03732h-6.20929a.03631 .03631 0 0 0 -.0363 .03631v1.2356a.3954 .3954 0 0 0 .3964 .39741h4.62267a1.46457 1.46457 0 0 1 0 2.9251h-6.0812a.03631 .03631 0 0 1 -.0363 -.0363v-.47407a.03631 .03631 0 0 1 .0363 -.03632h5.53047a.91586 .91586 0 1 0 -.00706 -1.8307h-4.72656a.83315 .83315 0 0 1 -.83315 -.83416M5.6487 11.64393a.83466 .83466 0 0 0 0 -1.66932H.03654a.03732 .03732 0 0 1 -.03632 -.03732V9.4612a.03631 .03631 0 0 1 .03632 -.0363h6.1528a1.38388 1.38388 0 0 1 0 2.76673H1.9328a.83315 .83315 0 0 0 -.83315 .83416v1.51299a.03631 .03631 0 0 1 -.03631 .0363H.03654a.03631 .03631 0 0 1 -.03632 -.04034v-1.51298a1.38287 1.38287 0 0 1 1.38388 -1.37783Z"
+    /** Cropped to the wordmark itself (y 9.4..14.6 of its 24×24 box), so it lines up next to [PlayStationSymbol]. */
+    val Ps5Wordmark = fill(PS5_WORDMARK_PATH, x = 0f, y = 9.4f, w = 24f, h = 5.2f)
+    /**
+     * 0.10.3 PS5 tile: the PlayStation symbol, left of the wordmark (Rasheed's pick E). Simple Icons, CC0.
+     * Same rule as the wordmark: every subpath starts with an absolute M (the original had "zm").
+     */
+    const val PLAYSTATION_SYMBOL_PATH = "M8.984 2.596v17.547l3.915 1.261V6.688c0-.69.304-1.151.794-.991.636.18.76.814.76 1.505v5.875c2.441 1.193 4.362-.002 4.362-3.152 0-3.237-1.126-4.675-4.438-5.827-1.307-.448-3.728-1.186-5.39-1.502zM13.64 18.837l6.296-2.275c.715-.258.826-.625.246-.818-.586-.192-1.637-.139-2.357.123l-4.205 1.5V14.98l.24-.085s1.201-.42 2.913-.615c1.696-.18 3.785.03 5.437.661 1.848.601 2.04 1.472 1.576 2.072-.465.6-1.622 1.036-1.622 1.036l-8.544 3.107V18.86zM1.807 18.6c-1.9-.545-2.214-1.668-1.352-2.32.801-.586 2.16-1.052 2.16-1.052l5.615-2.013v2.313L4.205 17c-.705.271-.825.632-.239.826.586.195 1.637.15 2.343-.12L8.247 17v2.074c-.12.03-.256.044-.39.073-1.939.331-3.996.196-6.038-.479z"
+    val PlayStationSymbol = fill(PLAYSTATION_SYMBOL_PATH, x = 0f, y = 2f, w = 24f, h = 20f)
     val Antenna = stroke("M12 12v9M8 21h8", "M5 3l7 9 7-9")
     val Home = stroke("M3 11l9-7 9 7", "M5 10v10h14V10")
     // Settings sheet (settings-inputs mock): palette, bell, USB, small gear, outline play.
@@ -77,5 +92,14 @@ object CozyIcons {
 
     private fun fill(path: String): ImageVector = builder().apply {
         addPath(pathData = addPathNodes(path), fill = SolidColor(Color.White))
+    }.build()
+
+    /** A filled path cropped to the box (x, y, w, h) of its 24×24 viewport, so its bounds are the image's bounds. */
+    private fun fill(path: String, x: Float, y: Float, w: Float, h: Float): ImageVector = ImageVector.Builder(
+        defaultWidth = w.dp, defaultHeight = h.dp, viewportWidth = w, viewportHeight = h,
+    ).apply {
+        addGroup(translationX = -x, translationY = -y)
+        addPath(pathData = addPathNodes(path), fill = SolidColor(Color.White))
+        clearGroup()
     }.build()
 }
