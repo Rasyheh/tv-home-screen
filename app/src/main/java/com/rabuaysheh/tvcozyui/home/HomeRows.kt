@@ -359,18 +359,30 @@ fun AppTile(
         .cozyHoldable(onClick = onClick, onHold = onHold)
         .cozyClickable(interaction, onClick)
 
-    // 0.9.3: a PS5 input gets its own banner (Rasheed's pick D: black wordmark on white), like the app banners.
+    // A PS5 input gets its own banner, like the app banners: blue PlayStation symbol + black PS5 wordmark on white
+    // (0.9.3 pick D, symbol added in 0.10.3, pick E).
     if (style == TileStyle.BIG && tile.isInput && isPs5(tile.name)) {
         Box(base.glass(shape, frosted = false).semantics { contentDescription = tile.name }
             .cozyHoldable(onClick = onClick, onHold = onHold)
             .cozyClickable(interaction, onClick)) {
             Box(Modifier.fillMaxSize().clip(shape).background(Ps5Banner.Paper, shape), contentAlignment = Alignment.Center) {
-                Image(
-                    CozyIcons.Ps5Wordmark,
-                    contentDescription = null,
-                    modifier = Modifier.size(Ps5Banner.LOGO.px),
-                    colorFilter = ColorFilter.tint(Ps5Banner.Ink),
-                )
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(Ps5Banner.GAP.px),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Image(
+                        CozyIcons.PlayStationSymbol,
+                        contentDescription = null,
+                        modifier = Modifier.size(Ps5Banner.SYMBOL_W.px, Ps5Banner.SYMBOL_H.px),
+                        colorFilter = ColorFilter.tint(Ps5Banner.Blue),
+                    )
+                    Image(
+                        CozyIcons.Ps5Wordmark,
+                        contentDescription = null,
+                        modifier = Modifier.size(Ps5Banner.WORD_W.px, Ps5Banner.WORD_H.px),
+                        colorFilter = ColorFilter.tint(Ps5Banner.Ink),
+                    )
+                }
             }
             if (tag != null) TileTag(tag, Modifier.align(Alignment.TopEnd))
         }
@@ -441,11 +453,16 @@ fun isPs5(name: String): Boolean = PS5.containsMatchIn(name)
 
 private val PS5 = Regex("""\b(PS\s?5|PlayStation(\s?5)?)\b""", RegexOption.IGNORE_CASE)
 
-/** PS5 banner colours and logo size (from the 0.9.3 mock, option D). Fixed on every theme, like app banners. */
+/** PS5 banner colours and sizes (mock option E, 2026-12-29). Fixed on every theme, like app banners. */
 private object Ps5Banner {
     val Paper = Color(0xFFF4F5F7)
     val Ink = Color(0xFF0B0F1A)
-    const val LOGO = 170
+    val Blue = Color(0xFF0070D1)
+    const val SYMBOL_W = 60
+    const val SYMBOL_H = 50
+    const val GAP = 14
+    const val WORD_W = 150
+    const val WORD_H = 33
 }
 
 private val CONSOLE = Regex("""\b(PS\s?\d|PlayStation|Xbox|Switch|Nintendo)\b""", RegexOption.IGNORE_CASE)
