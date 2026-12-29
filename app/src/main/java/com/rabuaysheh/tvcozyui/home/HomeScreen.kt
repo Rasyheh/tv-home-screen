@@ -567,6 +567,7 @@ fun HomeScreen(settings: CozySettings, store: SettingsStore, homePresses: Int = 
                 override fun retry() { scope.launch { calendarRepo.refresh(date) } }
                 override fun monthShown(month: YearMonth) { scope.launch { calendarRepo.ensureMonth(month, date) } }
             },
+            backdrop = { PhotoBackground(photoLayers) },
             onClose = {
                 calendarOpen = false
                 scope.launch {

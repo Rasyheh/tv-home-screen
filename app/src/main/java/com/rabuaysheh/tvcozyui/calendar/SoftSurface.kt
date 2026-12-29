@@ -63,8 +63,6 @@ fun rememberSoftColors(): SoftColors {
     }
 }
 
-/** The screen's background: soft-calendar's 160° gradient. */
-fun SoftColors.background(): Brush = Brush.linearGradient(listOf(bg1, bg2), start = Offset.Zero, end = Offset.Infinite)
 
 /**
  * Soft-calendar's raised button, made cheap for the TV: no blur. A light copy up-left and a few fading

@@ -120,6 +120,8 @@ fun BoxScope.CalendarScreen(
     settings: CozySettings,
     actions: CalendarActions,
     onClose: () -> Unit,
+    /** 0.10.2 (Rasheed): the same background as Home (the blurred, darker photo), so the look carries on. */
+    backdrop: @Composable () -> Unit = {},
 ) {
     if (!visible) return
     val c = rememberSoftColors()
@@ -180,7 +182,7 @@ fun BoxScope.CalendarScreen(
         Box(
             Modifier
                 .fillMaxSize()
-                .background(c.background())
+                .background(c.bg2)
                 .onPreviewKeyEvent { e ->
                     if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                     val k = e.key
@@ -195,6 +197,7 @@ fun BoxScope.CalendarScreen(
                 .focusProperties { onExit = { cancelFocusChange() } }
                 .focusGroup(),
         ) {
+            backdrop()
             CompositionLocalProvider(LocalTextStyle provides LocalTextStyle.current.copy(color = c.ink, fontFamily = if (t.arabic) Tajawal else Nunito)) {
                 // ---------- top bar ----------
                 Row(
