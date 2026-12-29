@@ -32,4 +32,11 @@ class Ps5WordmarkPathTest {
             }
         }
     }
+
+    /** Only absolute M in the PS5 path: Android draws a relative m after z from the wrong point (the TV wedge). */
+    @org.junit.Test fun subpathsStartAbsolute() {
+        val path = com.rabuaysheh.tvcozyui.ui.theme.CozyIcons.PS5_WORDMARK_PATH
+        org.junit.Assert.assertFalse(path.contains('m'))
+        org.junit.Assert.assertEquals(3, path.count { it == 'M' })
+    }
 }
