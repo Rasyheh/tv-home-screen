@@ -53,14 +53,14 @@ fun CalendarChip(
     val shape = RoundedCornerShape(38.px)
     val en = CalendarText(arabic = false)
     val label = when {
-        next != null -> "${Upcoming.dayLabel(next.date, now.toLocalDate(), next.time)} ${en.time(next.time)}"
+        next != null -> "${Upcoming.dayLabel(next.date, now.toLocalDate(), next.time)} ${en.time(next.time, short = true)}"
         connected -> "Nothing coming up"
         else -> "Family calendar"
     }
     Row(
         modifier
             .height(76.px)
-            .widthIn(max = 620.px)
+            .widthIn(max = 560.px)
             .cozyFocus(interaction, shape)
             .glass(shape)
             .semantics { contentDescription = "Family calendar" }

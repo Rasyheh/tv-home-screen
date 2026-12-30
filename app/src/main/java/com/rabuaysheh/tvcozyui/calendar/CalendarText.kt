@@ -48,10 +48,10 @@ class CalendarText(val arabic: Boolean) {
 
     fun num(n: Int): String = if (arabic) Countdown.toArabicIndic(n.toString()) else n.toString()
 
-    /** "8:00 PM" / "٨:٠٠ م"; null = all day. */
-    fun time(t: LocalTime?): String {
+    /** "8:00 PM" / "٨:٠٠ م"; null = all day. [short]: "8 PM" on the hour (the Home chip, 0.10.4). */
+    fun time(t: LocalTime?, short: Boolean = false): String {
         if (t == null) return allDay
-        val s = HomeFormat.clock(t)
+        val s = if (short && t.minute == 0) HomeFormat.clock(t).substringBefore(':') else HomeFormat.clock(t)
         return if (arabic) Countdown.toArabicIndic(s) + if (t.hour < 12) " ص" else " م" else "$s ${HomeFormat.amPm(t)}"
     }
 
