@@ -15,4 +15,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "tv-home-screen"
-include(":app", ":prayer")
+include(":app", ":prayer", ":calendar")

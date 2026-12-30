@@ -13,6 +13,10 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- 0.10.0 family calendar (approved by Rasheed 2026-12-28): INTERNET lets Cozy Home ask Google for
+         the family's calendars, read-only, with the Google account already on the TV. Normal permission,
+         granted at install; no new prompt. Nothing else goes online. -->
+    <uses-permission android:name="android.permission.INTERNET" />
 
     <!-- Android 11 hides other apps from us by default; this asks to see only the apps that show up
          on a TV home screen (the narrow option instead of QUERY_ALL_PACKAGES). -->

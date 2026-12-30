@@ -10,9 +10,9 @@ import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.TextUnit
 import com.rabuaysheh.tvcozyui.R
 
-/** Nunito (Latin) is one variable font file; each weight the hi-fi uses is a named instance of it. */
+/** Nunito (Latin) is one variable font file; each weight the hi-fi uses is a named instance of it (300: the calendar's big day number). */
 val Nunito = FontFamily(
-    listOf(400, 600, 700, 800, 900).map { w ->
+    listOf(300, 400, 600, 700, 800, 900).map { w ->
         Font(
             resId = R.font.nunito,
             weight = FontWeight(w),
